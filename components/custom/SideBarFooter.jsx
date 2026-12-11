@@ -30,14 +30,13 @@ function SideBarFooter() {
   ];
 
   const onOptionClick = (option) => {
-    console.log(option);
     if (option.path) {
       router.push(option.path); // Navigate if path exists
     } else if (option.name === "Sign Out") {
       // Handle sign out logic here
-      console.log("Signing out...");
       // You might want to clear user session, cookies, or token
       localStorage.removeItem("user"); // Example for removing user data from localStorage
+      fetch("/api/session", { method: "DELETE" }).catch(() => {});
 
       // Optionally redirect to the login page after sign-out
       router.push("/login");

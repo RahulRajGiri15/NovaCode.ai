@@ -1,161 +1,7 @@
-// "use client";
-// import React, { useContext, useEffect, useState } from "react";
-
-// import {
-//   SandpackProvider,
-//   SandpackLayout,
-//   SandpackCodeEditor,
-//   SandpackPreview,
-//   SandpackFileExplorer,
-// } from "@codesandbox/sandpack-react";
-// import Lookup from "@/data/Lookup";
-// import { MessagesContext } from "@/context/MessagesContext";
-// import Prompt from "@/data/Prompt";
-// import axios from "axios";
-// import { useConvex, useMutation } from "convex/react";
-// import { api } from "@/convex/_generated/api";
-// import { useParams } from "next/navigation";
-// import { Loader2Icon } from "lucide-react";
-// import { countToken } from "./ChatView";
-// import { UserDetailContext } from "@/context/UserDetailContext";
-// import { toast } from "sonner";
-// import SandpackPreviewClient from "./SandpackPreviewClient";
-// import { ActionContext } from "@/context/ActionContext";
-
-// function CodeView() {
-//   const { id } = useParams();
-//   const [activeTab, setActiveTab] = useState("code");
-//   const [files, setFiles] = useState(Lookup?.DEFAULT_FILE);
-//   const { messages, setMessages } = useContext(MessagesContext);
-//   const UpdateFiles = useMutation(api.workspace.UpdateFiles);
-//   const { userDetail, setUserDetail } = useContext(UserDetailContext);
-//   const { action, setAction } = useContext(ActionContext);
-
-//   useEffect(() => {
-//     (action?.actionType == "deploy" || action?.actionType == "export") &&
-//       setActiveTab("preview");
-//   }, [action]);
-
-//   const convex = useConvex();
-//   const [loading, setLoading] = useState(false);
-//   const UpdateToken = useMutation(api.users.UpdateToken);
-
-//   useEffect(() => {
-//     id && GetFiles();
-//   }, [id]);
-
-//   const GetFiles = async () => {
-//     setLoading(true);
-//     const result = await convex.query(api.workspace.GetWorkspace, {
-//       workspaceId: id,
-//     });
-//     const mergedFils = { ...Lookup.DEFAULT_FILE, ...result?.fileData };
-//     setFiles(mergedFils);
-//     setLoading(false);
-//   };
-
-//   useEffect(() => {
-//     if (messages?.length > 0) {
-//       console.log(messages);
-
-//       const role = messages[messages?.length - 1].role;
-//       if (role == "user") {
-//         GenerateAiCode();
-//       }
-//     }
-//   }, [messages]);
-
-//   const GenerateAiCode = async () => {
-//     if (userDetail?.token < 10) {
-//       toast("You don't have enough token to generate code");
-//       return;
-//     }
-//     // return;
-//     setLoading(true);
-//     const PROMPT = JSON.stringify(messages) + " " + Prompt.CODE_GEN_PROMPT;
-//     console.log({ PROMPT });
-//     const result = await axios.post("/api/gen-ai-code", {
-//       prompt: PROMPT,
-//     });
-
-//     console.log(result?.data);
-//     const aiResp = result.data;
-//     const mergedFiles = { ...Lookup.DEFAULT_FILE, ...aiResp?.files };
-//     setFiles(mergedFiles);
-//     await UpdateFiles({
-//       workspaceId: id,
-//       files: aiResp?.files,
-//     });
-//     setLoading(false);
-//     const token =
-//       Number(userDetail?.token) - Number(countToken(JSON.stringify(aiResp)));
-//     setUserDetail((prev) => ({ ...prev, token: token }));
-//     await UpdateToken({
-//       token: token,
-//       userId: userDetail?._id,
-//     });
-//   };
-
-//   return (
-//     <div className="relative ">
-//       <div className="bg-[#181818] w-full p-2 border">
-//         <div className="flex items-center flex-wrap shrink-0 bg-black p-1 w-[140px] gap-3 justify-center rounded-full">
-//           <h2
-//             onClick={() => setActiveTab("code")}
-//             className={`text-sm cursor-pointer ${activeTab == "code" && "bg-gradient-to-r text-white from-blue-500 to-pink-500 hover:from-blue-600 hover:to-pink-600 transition duration-300 bg-opacity-25 p-1 px-2  rounded-full"} `}
-//           >
-//             Code
-//           </h2>
-//           <h2
-//             onClick={() => setActiveTab("preview")}
-//             className={`text-sm cursor-pointer ${activeTab == "preview" && "bg-gradient-to-r text-white from-blue-500 to-pink-500 hover:from-blue-600 hover:to-pink-600 transition duration-300bg-opacity-25 p-1 px-2  rounded-full"} `}
-//           >
-//             Preview
-//           </h2>
-//         </div>
-//       </div>
-//       <SandpackProvider
-//         files={files}
-//         template="react"
-//         theme={"dark"}
-//         customSetup={{
-//           dependencies: {
-//             ...Lookup.DEPENDANCY,
-//           },
-//         }}
-//         options={{ externalResources: ["https://cdn.tailwindcss.com"] }}
-//       >
-//         <SandpackLayout>
-//           {activeTab == "code" ? (
-//             <>
-//               <SandpackFileExplorer style={{ height: "80vh" }} />
-//               <SandpackCodeEditor style={{ height: "80vh" }} />
-//             </>
-//           ) : (
-//             <>
-//               <SandpackPreviewClient />
-//             </>
-//           )}
-//         </SandpackLayout>
-//       </SandpackProvider>
-
-//       {loading && (
-//         <div className="p-10 bg-gray-900 bg-opacity-80 absolute top-0 w-full h-full flex justify-center items-center">
-//           <Loader2Icon className="animate-spin w-10 h-10 text-white" />
-//           <h2>Generating your files...</h2>
-//         </div>
-//       )}
-//     </div>
-//   );
-// }
-
-// export default CodeView;
-
-
-
 "use client";
 
 import React, { useContext, useEffect, useState } from "react";
+import { useAgent } from "@/context/AgentContext";
 import {
   SandpackProvider,
   SandpackLayout,
@@ -164,92 +10,47 @@ import {
   SandpackFileExplorer,
 } from "@codesandbox/sandpack-react";
 import Lookup from "@/data/Lookup";
-import { MessagesContext } from "@/context/MessagesContext";
-import Prompt from "@/data/Prompt";
-import axios from "axios";
-import { useConvex, useMutation } from "convex/react";
-import { api } from "@/convex/_generated/api";
-import { useParams } from "next/navigation";
 import {
   Loader2Icon,
   SmartphoneIcon,
   Maximize2 as Maximize2Icon,
   Minimize2 as MinimizeIcon,
 } from "lucide-react";
-import { countToken } from "./ChatView";
-import { UserDetailContext } from "@/context/UserDetailContext";
-import { toast } from "sonner";
 import SandpackPreviewClient from "./SandpackPreviewClient";
 import { ActionContext } from "@/context/ActionContext";
 
+// Kept outside the component so they are the same objects on every render.
+// Sandpack rebuilds its file state whenever these change identity.
+const SANDPACK_SETUP = { dependencies: { ...Lookup.DEPENDANCY } };
+// The first load installs the sandbox packages, which can take longer than
+// Sandpack's default 40 seconds on a slow connection.
+const SANDPACK_OPTIONS = {
+  externalResources: ["https://cdn.tailwindcss.com"],
+  bundlerTimeOut: 120000,
+};
+
 function CodeView() {
-  const { id } = useParams();
   const [activeTab, setActiveTab] = useState("code");
-  const [files, setFiles] = useState(Lookup?.DEFAULT_FILE);
-  const { messages } = useContext(MessagesContext);
-  const UpdateFiles = useMutation(api.workspace.UpdateFiles);
-  const { userDetail, setUserDetail } = useContext(UserDetailContext);
+  const { files, loaded, loadError, running, runCount } = useAgent();
   const { action } = useContext(ActionContext);
 
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [isMobileView, setIsMobileView] = useState(false);
-  const [loading, setLoading] = useState(false);
 
-  const convex = useConvex();
-  const UpdateToken = useMutation(api.users.UpdateToken);
+  // Nothing has been built yet: only the starter files are there.
+  const isEmptyProject = !Object.keys(files).some((path) => !(path in Lookup.DEFAULT_FILE));
+  const overlayText = !loaded ? "Opening your workspace..." : running && isEmptyProject ? "Building your app..." : null;
 
   useEffect(() => {
     (action?.actionType === "deploy" || action?.actionType === "export") &&
       setActiveTab("preview");
   }, [action]);
 
+  // Show the result as soon as the agent finishes. The preview also has to
+  // be on screen for its errors to be noticed and sent back for fixing.
   useEffect(() => {
-    id && GetFiles();
-  }, [id]);
-
-  const GetFiles = async () => {
-    setLoading(true);
-    const result = await convex.query(api.workspace.GetWorkspace, {
-      workspaceId: id,
-    });
-    const mergedFiles = { ...Lookup.DEFAULT_FILE, ...result?.fileData };
-    setFiles(mergedFiles);
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    if (messages?.length > 0) {
-      const role = messages[messages.length - 1].role;
-      if (role === "user") {
-        GenerateAiCode();
-      }
-    }
-  }, [messages]);
-
-  const GenerateAiCode = async () => {
-    if (userDetail?.token < 10) {
-      toast("You don't have enough token to generate code");
-      return;
-    }
-    setLoading(true);
-    const PROMPT = JSON.stringify(messages) + " " + Prompt.CODE_GEN_PROMPT;
-    const result = await axios.post("/api/gen-ai-code", { prompt: PROMPT });
-    const aiResp = result.data;
-    const mergedFiles = { ...Lookup.DEFAULT_FILE, ...aiResp?.files };
-    setFiles(mergedFiles);
-    await UpdateFiles({
-      workspaceId: id,
-      files: aiResp?.files,
-    });
-    setLoading(false);
-    const token =
-      Number(userDetail?.token) - Number(countToken(JSON.stringify(aiResp)));
-    setUserDetail((prev) => ({ ...prev, token: token }));
-    await UpdateToken({
-      token: token,
-      userId: userDetail?._id,
-    });
-  };
+    if (runCount > 0) setActiveTab("preview");
+  }, [runCount]);
 
   useEffect(() => {
     const handleEscKey = (event) => {
@@ -346,12 +147,8 @@ function CodeView() {
         files={files}
         template="react"
         theme="dark"
-        customSetup={{
-          dependencies: {
-            ...Lookup.DEPENDANCY,
-          },
-        }}
-        options={{ externalResources: ["https://cdn.tailwindcss.com"] }}
+        customSetup={SANDPACK_SETUP}
+        options={SANDPACK_OPTIONS}
       >
         <SandpackLayout
           style={{
@@ -386,10 +183,28 @@ function CodeView() {
       </SandpackProvider>
 
       {/* Loading Overlay */}
-      {loading && (
-        <div className="absolute inset-0 bg-gray-900 bg-opacity-80 flex flex-col justify-center items-center gap-3 z-50">
+      {loadError && (
+        <div
+          className="absolute inset-0 bg-gray-900 bg-opacity-90 flex flex-col justify-center items-center gap-4 z-50 p-4 text-center"
+          role="alert"
+        >
+          <h2 className="text-white">This workspace could not be opened.</h2>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="rounded-md bg-white px-4 py-2 text-sm font-medium text-black"
+          >
+            Reload the page
+          </button>
+        </div>
+      )}
+      {overlayText && !loadError && (
+        <div
+          className="absolute inset-0 bg-gray-900 bg-opacity-80 flex flex-col justify-center items-center gap-3 z-50"
+          role="status"
+        >
           <Loader2Icon className="animate-spin w-10 h-10 text-white" />
-          <h2 className="text-white">Generating your files...</h2>
+          <h2 className="text-white">{overlayText}</h2>
         </div>
       )}
     </div>

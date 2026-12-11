@@ -27,8 +27,8 @@ function Header() {
   };
 
   return (
-    <div className="p-4 flex justify-between items-center">
-      <Link href={"/"}>
+    <div className="p-2 sm:p-4 flex justify-between items-center gap-2">
+      <Link href={"/"} className="shrink-0">
         <Image
           src="/logo.png"
           alt="logo"
@@ -41,7 +41,7 @@ function Header() {
       {!userDetail?.name ? (
         <div className="flex items-center justify-between w-full">
           {/* Add home  ,aboutus, contact us , and github */}
-          <div className="hidden md:flex items-center gap-8 absolute left-1/2 transform -translate-x-1/2">
+          <div className="hidden lg:flex items-center gap-8 absolute left-1/2 transform -translate-x-1/2">
             <div className="relative group">
               <Link
                 href="#"
@@ -114,35 +114,35 @@ function Header() {
             </Link>
           </div>
 
-          <div className="flex gap-4 ml-auto">
+          <div className="flex gap-2 sm:gap-4 ml-auto">
             <Button
               onClick={() => setOpenDialog(true)}
-              className="bg-gradient-to-r text-white from-blue-500 to-pink-500 p-2 w-32  hover:from-blue-600 hover:to-pink-600 transition duration-300"
+              className="bg-gradient-to-r text-white from-blue-500 to-pink-500 p-2 w-24 sm:w-32 hover:from-blue-600 hover:to-pink-600 transition duration-300"
             >
               Sign In
             </Button>
 
             <Button
               onClick={() => setOpenDialog(true)}
-              className="bg-gradient-to-r text-white from-blue-500 to-pink-500 p-2 w-32  hover:from-blue-600 hover:to-pink-600 transition duration-300"
+              className="bg-gradient-to-r text-white from-blue-500 to-pink-500 p-2 w-24 sm:w-32 hover:from-blue-600 hover:to-pink-600 transition duration-300"
             >
               Get Started
             </Button>
           </div>
         </div>
       ) : (
-        <div className="flex gap-5 items-center">
+        <div className="flex gap-2 sm:gap-5 items-center">
           {pathname.includes("/workspace/") && (
             <>
               <Button
-                className="bg-gradient-to-r text-white from-blue-500 to-pink-500 p-2 w-32  hover:from-blue-600 hover:to-pink-600 transition duration-300"
+                className="bg-gradient-to-r text-white from-blue-500 to-pink-500 p-2 w-24 sm:w-32 hover:from-blue-600 hover:to-pink-600 transition duration-300"
                 onClick={() => onActionBtn("export")}
               >
                 <Download /> Export
               </Button>
               <Button
                 onClick={() => onActionBtn("deploy")}
-                className="bg-gradient-to-r text-white from-blue-500 to-pink-500 p-2 w-32  hover:from-blue-600 hover:to-pink-600 transition duration-300"
+                className="bg-gradient-to-r text-white from-blue-500 to-pink-500 p-2 w-24 sm:w-32 hover:from-blue-600 hover:to-pink-600 transition duration-300"
               >
                 <Rocket /> Deploy
               </Button>
