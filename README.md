@@ -58,8 +58,18 @@ cd COID.ai
 # Install dependencies
 npm install
 
-# Set up environment variables (create .env file)
-# Include keys for Convex, Gemini API, PayPal, etc.
+# Set up environment variables (create a .env.local file)
+# Include keys for Convex, Google sign-in, Gemini API and PayPal.
+# AI settings (names only):
+#   GEMINI_API_KEY          the Gemini key, kept on the server
+#   SESSION_SECRET          a long random text that signs the sign-in cookie
+#   AGENT_PROVIDER          optional: "gemini" (default) or "openai"
+#   AGENT_MODEL             optional: the model to use
+#   AGENT_FALLBACK_MODELS   optional: models to try when the first is busy
+#   OPENAI_API_KEY, OPENAI_BASE_URL   for OpenAI-style services (OpenAI, Ollama, OpenRouter)
+
+# Run the tests
+npm test
 
 # Start the development server
 npm run dev

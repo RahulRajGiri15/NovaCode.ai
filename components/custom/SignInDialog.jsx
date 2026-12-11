@@ -13,23 +13,28 @@ import { Button } from "../ui/button";
 import { useGoogleLogin } from "@react-oauth/google";
 import axios from "axios";
 import { UserDetailContext } from "@/context/UserDetailContext";
-import { useMutation } from "convex/react";
+import { useConvex, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import uuid4 from "uuid4";
 
 function SignInDialog({ openDialog, closeDialog }) {
   const { userDetail, setUserDetail } = useContext(UserDetailContext);
   const CreateUser = useMutation(api.users.CreateUser);
+  const convex = useConvex();
 
   const googleLogin = useGoogleLogin({
     onSuccess: async (tokenResponse) => {
-      console.log(tokenResponse);
+      // Ask our server for its own sign-in cookie. The AI only works with it.
+      await fetch("/api/session", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ accessToken: tokenResponse?.access_token }),
+      }).catch((error) => console.error("Could not start the session", error));
       const userInfo = await axios.get(
         "https://www.googleapis.com/oauth2/v3/userinfo",
         { headers: { Authorization: "Bearer " + tokenResponse?.access_token } }
       );
 
-      console.log(userInfo);
       const user = userInfo.data;
       await CreateUser({
         name: user?.name,
@@ -40,16 +45,19 @@ function SignInDialog({ openDialog, closeDialog }) {
       if (typeof window !== undefined) {
         localStorage.setItem("user", JSON.stringify(user));
       }
-      setUserDetail(userInfo?.data);
+      // Use the saved account, which carries the token balance; Google's
+      // profile alone does not.
+      const saved = await convex.query(api.users.GetUser, { email: user?.email }).catch(() => null);
+      setUserDetail(saved || user);
       closeDialog(false);
     },
-    onError: (errorResponse) => console.log(errorResponse),
+    onError: (errorResponse) => console.error("Sign-in did not work", errorResponse),
   });
   return (
     <Dialog open={openDialog} onOpenChange={closeDialog}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle></DialogTitle>
+          <DialogTitle className="sr-only">{Lookup.SIGNIN_HEADING}</DialogTitle>
           {/* <DialogDescription> */}
           <div className="flex flex-col justify-center items-center gap-3">
             <h2 className="text-2xl font-bold text-center bg-gradient-to-r from-blue-500 to-pink-500 text-transparent bg-clip-text">
@@ -62,7 +70,7 @@ function SignInDialog({ openDialog, closeDialog }) {
               className="bg-gradient-to-r text-white from-blue-500 to-pink-500 p-4   hover:from-blue-600 hover:to-pink-600 transition duration-300 mt-4"
               onClick={() => googleLogin()}
             >
-              Signin In With Google
+              Sign in with Google
             </Button>
             {/* <p>{Lookup.SIGNIn_AGREEMENT_TEXT}</p> */}
           </div>

@@ -28,7 +28,8 @@ function Provider({ children }) {
     if (typeof window !== undefined) {
       const user = JSON.parse(localStorage.getItem("user"));
       if (!user) {
-        router.push("/");
+        // The /lab page is a local test page that works without an account.
+        if (!window.location.pathname.startsWith("/lab")) router.push("/");
         return;
       }
       // Fetch user from the database

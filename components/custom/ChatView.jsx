@@ -1,19 +1,18 @@
 "use client";
 import { MessagesContext } from "@/context/MessagesContext";
 import { UserDetailContext } from "@/context/UserDetailContext";
-import { api } from "@/convex/_generated/api";
+import { useAgent } from "@/context/AgentContext";
 import Colors from "@/data/Colors";
 import Lookup from "@/data/Lookup";
-import Prompt from "@/data/Prompt";
-import axios from "axios";
-import { useConvex, useMutation } from "convex/react";
-import { ArrowRight, Link, Loader2Icon } from "lucide-react";
+import { ArrowRight, Link, TriangleAlert, Wrench } from "lucide-react";
 import Image from "next/image";
-import { useParams } from "next/navigation";
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { useSidebar } from "../ui/sidebar";
 import { toast } from "sonner";
+import AgentSteps from "./AgentSteps";
+import SignInDialog from "./SignInDialog";
+import { Button } from "../ui/button";
 
 export const countToken = (inputText) => {
   return inputText
@@ -22,126 +21,107 @@ export const countToken = (inputText) => {
     .filter((word) => word).length;
 };
 
+const bubbleStyle = { backgroundColor: Colors.CHAT_BACKGROUND };
+
 function ChatView() {
-  const { id } = useParams();
-  const convex = useConvex();
-  const { messages, setMessages } = useContext(MessagesContext);
-  const { userDetail, setUserDetail } = useContext(UserDetailContext);
-  const [userInput, setUserInput] = useState();
-  const [loading, setLoading] = useState(false);
-  const UpdateMessages = useMutation(api.workspace.UpdateMessages);
+  const { messages } = useContext(MessagesContext);
+  const { userDetail } = useContext(UserDetailContext);
+  const { running, loaded, steps, send, retry, needsSignIn, setNeedsSignIn } = useAgent();
+  const [userInput, setUserInput] = useState("");
   const { toggleSidebar } = useSidebar();
-  const UpdateToken = useMutation(api.users.UpdateToken);
+  const scrollRef = useRef(null);
+  const list = Array.isArray(messages) ? messages : [];
 
+  // Keep the newest message in view.
   useEffect(() => {
-    id && GetWorkspaceData();
-  }, [id]);
-
-  /**
-   * Used to Get Workspace data using Workspace ID
-   */
-  const GetWorkspaceData = async () => {
-    const result = await convex.query(api.workspace.GetWorkspace, {
-      workspaceId: id,
-    });
-    setMessages(result?.messages);
-  };
-  useEffect(() => {
-    if (messages?.length > 0) {
-      const role = messages[messages?.length - 1].role;
-      if (role == "user") {
-        GetAiResponse();
-      }
-    }
-  }, [messages]);
-
-  const GetAiResponse = async () => {
-    // return;
-    setLoading(true);
-    const PROMPT = JSON.stringify(messages) + Prompt.CHAT_PROMPT;
-    console.log({ PROMPT });
-    const result = await axios.post("/api/ai-chat", {
-      prompt: PROMPT,
-    });
-    console.log(result.data.result);
-    const aiResp = {
-      role: "ai",
-      content: result.data.result,
-    };
-    setMessages((prev) => [...prev, aiResp]);
-
-    // update token to database
-
-    await UpdateMessages({
-      messages: [...messages, aiResp],
-      workspaceId: id,
-    });
-    console.log("LEN", countToken(JSON.stringify(aiResp)));
-    const token =
-      Number(userDetail?.token) - Number(countToken(JSON.stringify(aiResp)));
-    setUserDetail((prev) => ({ ...prev, token: token }));
-    await UpdateToken({
-      token: token,
-      userId: userDetail?._id,
-    });
-
-    setLoading(false);
-  };
+    const box = scrollRef.current;
+    if (box) box.scrollTop = box.scrollHeight;
+  }, [list.length, running, steps.length]);
 
   const onGenerate = (input) => {
-    if (userDetail?.token < 10) {
+    if (running || !loaded) return;
+    if (userDetail && userDetail.token < 10) {
       toast("You don't have enough token to generate code");
       return;
     }
-    setMessages((prev) => [...prev, { role: "user", content: input }]);
+    send(input);
     setUserInput("");
   };
 
   return (
-    <div className="relative h-[83vh] flex flex-col">
-      <div className="flex-1 overflow-y-scroll scrollbar-hide pl-10">
-        {messages?.length > 0 &&
-          messages?.map((msg, index) => (
+    <div className="relative h-[83vh] flex flex-col min-w-0">
+      <div ref={scrollRef} className="flex-1 overflow-y-scroll scrollbar-hide pl-2 lg:pl-4 xl:pl-10">
+        {list.map((msg, index) => {
+          if (msg?.role === "preview") {
+            return (
+              <div
+                key={index}
+                className="p-3 rounded-lg mb-2 flex gap-2 items-start text-sm text-amber-200"
+                style={bubbleStyle}
+              >
+                <Wrench className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <p>The preview showed an error, so I went back to fix it.</p>
+              </div>
+            );
+          }
+          if (msg?.role === "error") {
+            return (
+              <div
+                key={index}
+                className="p-3 rounded-lg mb-2 border border-red-500/40 text-sm"
+                style={bubbleStyle}
+                role="alert"
+              >
+                <div className="flex gap-2 items-start text-red-300">
+                  <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <p className="min-w-0 break-words">{msg.content}</p>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {needsSignIn ? (
+                    <Button size="sm" onClick={() => setNeedsSignIn("open")}>
+                      Sign in
+                    </Button>
+                  ) : (
+                    <Button size="sm" onClick={retry} disabled={running}>
+                      Try again
+                    </Button>
+                  )}
+                </div>
+              </div>
+            );
+          }
+          return (
             <div
               key={index}
               className="p-3 rounded-lg mb-2 flex gap-2 items-center justify-start leading-7"
-              style={{
-                backgroundColor: Colors.CHAT_BACKGROUND,
-              }}
+              style={bubbleStyle}
             >
-              {msg?.role == "user" && (
+              {msg?.role == "user" && userDetail?.picture && (
                 <Image
-                  src={userDetail?.picture}
+                  src={userDetail.picture}
                   alt="userImage"
                   width={35}
                   height={35}
                   className="rounded-full"
                 />
               )}
-              <ReactMarkdown className="flex flex-col">
-                {msg?.content}
-              </ReactMarkdown>
+              <ReactMarkdown className="flex flex-col min-w-0 break-words">{msg?.content}</ReactMarkdown>
             </div>
-          ))}
-        {loading && (
-          <div
-            className="p-3 rounded-lg mb-2 flex gap-2 items-center justify-start"
-            style={{
-              backgroundColor: Colors.CHAT_BACKGROUND,
-            }}
-          >
-            <Loader2Icon className="animate-spin" />
-            <h2>Generating response...</h2>
+          );
+        })}
+        {running && (
+          <div className="p-3 rounded-lg mb-2 flex gap-2 items-start justify-start" style={bubbleStyle}>
+            <AgentSteps steps={steps} />
           </div>
         )}
       </div>
 
       {/* Input Section */}
       <div className="flex gap-2 items-end ">
-        {userDetail && (
+        {userDetail?.picture && (
           <Image
             onClick={toggleSidebar}
-            src={userDetail?.picture}
+            src={userDetail.picture}
             alt="userImage"
             width={30}
             height={30}
@@ -157,15 +137,15 @@ function ChatView() {
           <div className="flex gap-2">
             <textarea
               placeholder={Lookup.INPUT_PLACEHOLDER}
+              aria-label={Lookup.INPUT_PLACEHOLDER}
               className="outline-none bg-transparent w-full h-32 max-h-56 resize-none"
               onChange={(event) => setUserInput(event.target.value)}
               value={userInput}
             />
-            {userInput && (
-              <ArrowRight
-                onClick={() => onGenerate(userInput)}
-                className="bg-gradient-to-r from-blue-500 to-pink-500 p-2 w-10 h-10 rounded-md cursor-pointer"
-              />
+            {userInput.trim() && !running && loaded && (
+              <button type="button" aria-label="Send" onClick={() => onGenerate(userInput)} className="shrink-0 self-start">
+                <ArrowRight className="bg-gradient-to-r from-blue-500 to-pink-500 p-2 w-10 h-10 rounded-md cursor-pointer" />
+              </button>
             )}
           </div>
           <div>
@@ -173,6 +153,14 @@ function ChatView() {
           </div>
         </div>
       </div>
+
+      <SignInDialog
+        openDialog={needsSignIn === "open"}
+        closeDialog={() => {
+          setNeedsSignIn(false);
+          retry();
+        }}
+      />
     </div>
   );
 }
