@@ -16,6 +16,7 @@ import { UserDetailContext } from "@/context/UserDetailContext";
 import { useConvex, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import uuid4 from "uuid4";
+import { toast } from "sonner";
 
 function SignInDialog({ openDialog, closeDialog }) {
   const { userDetail, setUserDetail } = useContext(UserDetailContext);
@@ -24,12 +25,20 @@ function SignInDialog({ openDialog, closeDialog }) {
 
   const googleLogin = useGoogleLogin({
     onSuccess: async (tokenResponse) => {
-      // Ask our server for its own sign-in cookie. The AI only works with it.
-      await fetch("/api/session", {
+      // Ask our server for its own sign-in cookie. The AI only works with it,
+      // so a refusal keeps the dialog open instead of looking signed in.
+      const session = await fetch("/api/session", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ accessToken: tokenResponse?.access_token }),
-      }).catch((error) => console.error("Could not start the session", error));
+      }).catch((error) => {
+        console.error("Could not start the session", error);
+        return null;
+      });
+      if (!session?.ok) {
+        toast("Sign-in could not be finished. Please try again.");
+        return;
+      }
       const userInfo = await axios.get(
         "https://www.googleapis.com/oauth2/v3/userinfo",
         { headers: { Authorization: "Bearer " + tokenResponse?.access_token } }
@@ -49,7 +58,7 @@ function SignInDialog({ openDialog, closeDialog }) {
       // profile alone does not.
       const saved = await convex.query(api.users.GetUser, { email: user?.email }).catch(() => null);
       setUserDetail(saved || user);
-      closeDialog(false);
+      closeDialog(false, { signedIn: true });
     },
     onError: (errorResponse) => console.error("Sign-in did not work", errorResponse),
   });

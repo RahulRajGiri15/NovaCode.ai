@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createSessionToken, readSessionToken, verifyGoogleAccessToken, SESSION_MAX_AGE_SECONDS } from "../lib/session.mjs";
+import { agentAccess, createSessionToken, readSessionToken, verifyGoogleAccessToken, SESSION_MAX_AGE_SECONDS } from "../lib/session.mjs";
 
 const ENV = { SESSION_SECRET: "test-secret" };
 const NOW = 1_800_000_000_000;
@@ -21,6 +21,16 @@ test("session: changed, forged, expired or malformed cookies are refused", () =>
   for (const bad of [undefined, "", "abc", "a.b.c", `${payload}.`]) {
     assert.equal(readSessionToken(bad, ENV, NOW), null);
   }
+});
+
+test("session: on the live site the AI needs a valid sign-in cookie; locally it does not", () => {
+  const live = { ...ENV, NODE_ENV: "production" };
+  const token = createSessionToken("a@example.com", live, NOW);
+  assert.deepEqual(agentAccess(token, live, NOW), { allowed: true, session: { email: "a@example.com" } });
+  assert.equal(agentAccess(undefined, live, NOW).allowed, false);
+  assert.equal(agentAccess(`${token}x`, live, NOW).allowed, false);
+  assert.equal(agentAccess(token, { SESSION_SECRET: "another-secret", NODE_ENV: "production" }, NOW).allowed, false);
+  assert.equal(agentAccess(undefined, { ...ENV, NODE_ENV: "development" }, NOW).allowed, true);
 });
 
 test("session: with no server secret at all, nobody is let in", () => {

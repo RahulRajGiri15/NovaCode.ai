@@ -156,9 +156,14 @@ function ChatView() {
 
       <SignInDialog
         openDialog={needsSignIn === "open"}
-        closeDialog={() => {
-          setNeedsSignIn(false);
-          retry();
+        closeDialog={(open, result) => {
+          if (result?.signedIn) {
+            setNeedsSignIn(false);
+            retry();
+          } else {
+            // Closed without signing in: the message keeps its Sign in button.
+            setNeedsSignIn(true);
+          }
         }}
       />
     </div>

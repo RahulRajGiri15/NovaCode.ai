@@ -9,22 +9,20 @@ export const CreateUser = mutation({
     uid: v.string(),
   },
   handler: async (ctx, args) => {
-    // If user already exists
+    // Signing in again must not add a second account for the same email.
     const user = await ctx.db
       .query('users')
       .filter((q) => q.eq(q.field('email'), args.email))
       .collect();
-    console.log(user);
+    if (user.length) return user[0]._id;
 
-    // If not, then add new user
-    const result = await ctx.db.insert('users', {
+    return await ctx.db.insert('users', {
       name: args.name,
       picture: args.picture,
       email: args.email,
       uid: args.uid,
       token: 50000,
     });
-    console.log(result);
   },
 });
 

@@ -134,17 +134,22 @@ function Header() {
         <div className="flex gap-2 sm:gap-5 items-center">
           {pathname.includes("/workspace/") && (
             <>
+              {/* Icons only on phones, so the header fits a 280 px screen. */}
               <Button
-                className="bg-gradient-to-r text-white from-blue-500 to-pink-500 p-2 w-24 sm:w-32 hover:from-blue-600 hover:to-pink-600 transition duration-300"
+                aria-label="Export"
+                className="bg-gradient-to-r text-white from-blue-500 to-pink-500 p-2 w-10 sm:w-32 hover:from-blue-600 hover:to-pink-600 transition duration-300"
                 onClick={() => onActionBtn("export")}
               >
-                <Download /> Export
+                <Download aria-hidden="true" />
+                <span className="hidden sm:inline">Export</span>
               </Button>
               <Button
+                aria-label="Deploy"
                 onClick={() => onActionBtn("deploy")}
-                className="bg-gradient-to-r text-white from-blue-500 to-pink-500 p-2 w-24 sm:w-32 hover:from-blue-600 hover:to-pink-600 transition duration-300"
+                className="bg-gradient-to-r text-white from-blue-500 to-pink-500 p-2 w-10 sm:w-32 hover:from-blue-600 hover:to-pink-600 transition duration-300"
               >
-                <Rocket /> Deploy
+                <Rocket aria-hidden="true" />
+                <span className="hidden sm:inline">Deploy</span>
               </Button>
             </>
           )}

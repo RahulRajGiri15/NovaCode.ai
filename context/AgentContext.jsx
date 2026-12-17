@@ -105,6 +105,10 @@ export function AgentProvider({ store, children }) {
         }
       } catch (error) {
         if (controller.signal.aborted) return;
+        // A preview crash from the last successful run is not sent to the
+        // agent after a failed run: that would quietly resend the failed
+        // request. It is reported again after the next run that succeeds.
+        reportedForRun.current = stateRef.current.runCount;
         console.error(error);
         if (error.code === "signin") setNeedsSignIn(true);
         setMessages((prev) => [

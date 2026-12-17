@@ -15,8 +15,8 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Google Analytics, on the live site only so local testing is not counted */}
-        {process.env.NODE_ENV === "production" && (
+        {/* Google Analytics, on the live site only, so local builds and preview deploys are not counted */}
+        {process.env.VERCEL_ENV === "production" && (
           <>
             <script async src="https://www.googletagmanager.com/gtag/js?id=G-8LCP3CW31G"></script>
             <script

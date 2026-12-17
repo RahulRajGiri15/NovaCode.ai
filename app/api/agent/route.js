@@ -3,7 +3,7 @@ import { runAgent, providerFromEnv } from "@/lib/agent/index.mjs";
 import { readRequest, publicMessage } from "@/lib/agent/request.mjs";
 import { IMPORTABLE_PACKAGES } from "@/lib/agent/sandbox.mjs";
 import { KNOWN_EXPORTS } from "@/lib/agent/knownExports.mjs";
-import { SESSION_COOKIE, readSessionToken } from "@/lib/session.mjs";
+import { SESSION_COOKIE, agentAccess } from "@/lib/session.mjs";
 
 export const runtime = "nodejs";
 // The longest the hosting platform lets one request run.
@@ -17,10 +17,7 @@ const HARD_STOP_MS = 280_000;
 const isDev = process.env.NODE_ENV !== "production";
 
 export async function POST(req) {
-  // In production only signed-in visitors may use the AI. On your own
-  // machine the check is skipped so the /lab page works without an account.
-  const session = readSessionToken(req.cookies.get(SESSION_COOKIE)?.value);
-  if (!session && !isDev) {
+  if (!agentAccess(req.cookies.get(SESSION_COOKIE)?.value).allowed) {
     return NextResponse.json({ error: "Please sign in again to continue.", code: "signin" }, { status: 401 });
   }
 

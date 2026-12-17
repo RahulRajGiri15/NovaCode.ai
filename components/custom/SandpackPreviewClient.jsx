@@ -58,6 +58,7 @@ function SandpackPreviewClient() {
   const latest = useRef({});
   latest.current = { errorText, report: agent?.reportPreviewError, sandpack };
   const runCount = agent?.runCount;
+  const agentRunning = agent?.running;
 
   // When the agent changes the files while the preview is open, hand them to
   // the running preview ourselves: Sandpack's own file watcher does not
@@ -100,7 +101,9 @@ function SandpackPreviewClient() {
       if (current) report?.(current);
     }, SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [errorText, runCount]);
+    // A report made while the run is still saving is refused, so look again
+    // once it has finished.
+  }, [errorText, runCount, agentRunning]);
 
   return (
     <SandpackPreview

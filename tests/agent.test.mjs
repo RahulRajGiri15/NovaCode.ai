@@ -76,6 +76,12 @@ test("files: protected and unsafe paths are refused", () => {
   assert.throws(() => vfs.write("", "x"), ToolError);
 });
 
+test("files: a stored file whose name the agent cannot use is handed back unchanged", () => {
+  const vfs = createVfs({ "/App.js": { code: "a" }, "/components/Café.js": { code: "keep me" } });
+  assert.deepEqual(vfs.paths(), ["/App.js"]);
+  assert.deepEqual(vfs.toObject()["/components/Café.js"], { code: "keep me" });
+});
+
 // ---------- project check ----------
 
 test("check: a correct project passes", () => {
@@ -224,6 +230,32 @@ test("loop: keeps the work done so far when the model drops out", async () => {
   // With nothing done yet there is nothing to keep, so the error is raised.
   const dead = { generate: async () => { throw new Error("down"); } };
   await assert.rejects(runAgent({ provider: dead, files: {}, messages: ask("build it"), ...CHECK }), /down/);
+});
+
+test("loop: at most 16 tools run from one reply, and every call gets an answer", async () => {
+  const many = Array.from({ length: 20 }, () => ({ name: "list_files", args: {} }));
+  const provider = scripted([{ calls: many }, { text: "Done." }]);
+  const events = [];
+  const files = { "/App.js": GOOD_APP, "/components/Header.js": GOOD_HEADER };
+  const result = await runAgent({ provider, files, messages: ask("hi"), ...CHECK, onEvent: (e) => events.push(e) });
+  assert.equal(result.stopReason, "done");
+  const answers = provider.requests[1].messages.at(-1);
+  assert.equal(answers.role, "tool");
+  assert.equal(answers.results.length, 20);
+  assert.equal(answers.results.filter((r) => r.isError).length, 4);
+  assert.match(answers.results.at(-1).content, /at most 16 tools/);
+  assert.equal(events.filter((e) => e.type === "tool").length, 16);
+});
+
+test("loop: tools are not run once the time is up", async () => {
+  const provider = scripted([
+    { calls: [{ name: "write_file", args: { path: "/App.js", content: GOOD_APP } }] },
+    { text: "Done." },
+  ]);
+  const result = await runAgent({ provider, files: {}, messages: ask("hi"), ...CHECK, hardDeadline: Date.now() - 1 });
+  const answers = provider.requests[1].messages.at(-1);
+  assert.match(answers.results[0].content, /time for this request is up/);
+  assert.deepEqual(result.changed, []);
 });
 
 test("loop: stops at the step limit", async () => {

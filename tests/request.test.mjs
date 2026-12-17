@@ -135,6 +135,34 @@ test("stream: reads events even when a line arrives in two pieces", async () => 
   assert.equal(done.text, "ok");
 });
 
+test("stream: a network failure becomes a plain message, but a stop is passed on", async () => {
+  const offline = async () => {
+    throw new TypeError("Failed to fetch");
+  };
+  await assert.rejects(withFetch(offline, () => streamAgent({ messages: ask("hi"), files: {} })), /connection was lost/);
+
+  const breaksMidway = async () => {
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"type":"thinking","step":1}\n'));
+        controller.error(new TypeError("network error"));
+      },
+    });
+    return new Response(body, { status: 200 });
+  };
+  await assert.rejects(withFetch(breaksMidway, () => streamAgent({ messages: ask("hi"), files: {} })), /connection was lost/);
+
+  const stopper = new AbortController();
+  stopper.abort();
+  const aborted = async () => {
+    throw new DOMException("The operation was aborted.", "AbortError");
+  };
+  await assert.rejects(
+    withFetch(aborted, () => streamAgent({ messages: ask("hi"), files: {}, signal: stopper.signal })),
+    (error) => error.name === "AbortError"
+  );
+});
+
 test("stream: an error line, a cut connection and a sign-in refusal all become errors", async () => {
   await assert.rejects(
     withFetch(fakeFetch(['{"type":"error","message":"The AI service is busy"}\n']), () => streamAgent({ messages: ask("hi"), files: {} })),
