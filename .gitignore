@@ -38,3 +38,6 @@ Thumbs.db
 # package-lock.json
 # yarn.lock
 # pnpm-lock.yaml
+
+# Design tool scratch files
+.hallmark/

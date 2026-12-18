@@ -38,11 +38,21 @@ test("session: with no server secret at all, nobody is let in", () => {
   assert.equal(readSessionToken("x.y", {}, NOW), null);
 });
 
-test("session: the AI key works as the signing secret when no other is set", () => {
-  const env = { NEXT_PUBLIC_GEMINI_API_KEY: "key-1" };
+test("session: off the live site, the AI key works as the signing secret when no other is set", () => {
+  const env = { GEMINI_API_KEY: "key-1" };
   const token = createSessionToken("a@example.com", env, NOW);
   assert.deepEqual(readSessionToken(token, env, NOW), { email: "a@example.com" });
-  assert.equal(readSessionToken(token, { NEXT_PUBLIC_GEMINI_API_KEY: "key-2" }, NOW), null);
+  assert.equal(readSessionToken(token, { GEMINI_API_KEY: "key-2" }, NOW), null);
+  // A key with a public name is never used as a secret.
+  assert.throws(() => createSessionToken("a@example.com", { NEXT_PUBLIC_GEMINI_API_KEY: "key-1" }, NOW));
+});
+
+test("session: the live site signs only with its own secret", () => {
+  const live = { NODE_ENV: "production", GEMINI_API_KEY: "key-1", CONVEX_AUTH_PRIVATE_KEY: "key-2" };
+  assert.throws(() => createSessionToken("a@example.com", live, NOW));
+  const token = createSessionToken("a@example.com", { ...live, SESSION_SECRET: "s" }, NOW);
+  assert.deepEqual(readSessionToken(token, { ...live, SESSION_SECRET: "s" }, NOW), { email: "a@example.com" });
+  assert.equal(readSessionToken(token, live, NOW), null);
 });
 
 const google = (status, body) => async () => ({ ok: status === 200, status, json: async () => body });

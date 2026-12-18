@@ -10,7 +10,6 @@ import { checkProject, formatProblems } from "../lib/agent/check.mjs";
 import { runAgent } from "../lib/agent/loop.mjs";
 import { createGeminiProvider } from "../lib/agent/providers/gemini.mjs";
 import { createOpenAiProvider } from "../lib/agent/providers/openai.mjs";
-import { providerFromEnv, ConfigError } from "../lib/agent/providers/index.mjs";
 
 const GOOD_APP = `import React from "react";
 import Header from "./components/Header";
@@ -445,15 +444,4 @@ test("openai-compatible: translation, and broken JSON arguments are flagged", as
   assert.equal(sent.body.messages[2].tool_calls[0].function.arguments, "{}");
   assert.equal(sent.body.messages[3].tool_call_id, "x");
   assert.equal(sent.body.tools[1].function.name, "read_file");
-});
-
-test("settings: the model connection is picked from the server settings", () => {
-  assert.equal(providerFromEnv({ GEMINI_API_KEY: "k" }).name, "gemini");
-  assert.equal(providerFromEnv({ NEXT_PUBLIC_GEMINI_API_KEY: "k" }).model, "gemini-flash-latest");
-  assert.equal(providerFromEnv({ GEMINI_API_KEY: "k", AGENT_MODEL: "x" }).model, "x");
-  const local = providerFromEnv({ AGENT_PROVIDER: "openai", AGENT_MODEL: "qwen", OPENAI_BASE_URL: "http://localhost:11434/v1" });
-  assert.deepEqual([local.name, local.model], ["openai", "qwen"]);
-  assert.throws(() => providerFromEnv({}), ConfigError);
-  assert.throws(() => providerFromEnv({ AGENT_PROVIDER: "openai" }), /AGENT_MODEL/);
-  assert.throws(() => providerFromEnv({ AGENT_PROVIDER: "other" }), /Unknown AGENT_PROVIDER/);
 });

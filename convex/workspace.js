@@ -1,66 +1,31 @@
 import { v } from 'convex/values';
 import { mutation, query } from './_generated/server';
+import {
+  createWorkspace,
+  getWorkspace,
+  listWorkspaces,
+  removeWorkspace,
+  saveWorkspace,
+} from '../lib/data/workspaces.mjs';
 
-export const CreateWorkspace = mutation({
-  args: {
-    messages: v.any(),
-    user: v.id('users'),
-  },
-  handler: async (ctx, args) => {
-    const workspaceId = await ctx.db.insert('workspace', {
-      messages: args.messages,
-      user: args.user,
-    });
-    return workspaceId;
-  },
+export const list = query({ args: {}, handler: (ctx) => listWorkspaces(ctx) });
+
+export const get = query({
+  args: { id: v.id('workspace') },
+  handler: (ctx, args) => getWorkspace(ctx, args),
 });
 
-export const GetWorkspace = query({
-  args: {
-    workspaceId: v.id('workspace'),
-  },
-  handler: async (ctx, args) => {
-    const result = await ctx.db.get(args.workspaceId);
-    return result;
-  },
+export const create = mutation({
+  args: { messages: v.any() },
+  handler: (ctx, args) => createWorkspace(ctx, args),
 });
 
-export const UpdateMessages = mutation({
-  args: {
-    workspaceId: v.id('workspace'),
-    messages: v.any(),
-  },
-  handler: async (ctx, args) => {
-    const result = await ctx.db.patch(args.workspaceId, {
-      messages: args.messages,
-    });
-    return result;
-  },
+export const save = mutation({
+  args: { id: v.id('workspace'), messages: v.optional(v.any()), files: v.optional(v.any()) },
+  handler: (ctx, args) => saveWorkspace(ctx, args),
 });
 
-export const UpdateFiles = mutation({
-  args: {
-    workspaceId: v.id('workspace'),
-    files: v.any(),
-  },
-  handler: async (ctx, args) => {
-    const result = await ctx.db.patch(args.workspaceId, {
-      fileData: args.files,
-    });
-    return result;
-  },
-});
-
-export const GetAllWorkspace = query({
-  args: {
-    userId: v.id('users'),
-  },
-  handler: async (ctx, args) => {
-    const result = await ctx.db
-      .query('workspace')
-      .filter((q) => q.eq(q.field('user'), args.userId))
-      .collect();
-
-    return result;
-  },
+export const remove = mutation({
+  args: { id: v.id('workspace') },
+  handler: (ctx, args) => removeWorkspace(ctx, args),
 });

@@ -1,108 +1,69 @@
-#  NovaCode AI — Code Smarter with AI
+# COID AI
 
-[![Live](https://img.shields.io/badge/Live%20App-coidai.vercel.app-blue?logo=vercel\&style=for-the-badge)](https://coidai.vercel.app)
-[![GitHub](https://img.shields.io/badge/GitHub-Repo-black?logo=github\&style=for-the-badge)](https://github.com/RahulRajGiri15/COID.ai)
+A free AI assistant with two modes. **Chat** answers questions, with replies streamed as they are written. **Code** builds a small React app from a sentence: an agent plans it, writes the files, checks them and shows the app running in a live preview.
 
-**NovaCode AI** is an open-source micro-SaaS platform that boosts developer productivity with **AI-powered code generation**, **live previews**, and a fully interactive **developer workspace**. Built with modern tech like **Next.js**, **Convex**, and **Google Gemini API**, NovaCode empowers developers of all levels to **code faster, smarter, and more intuitively**.
+Live at https://coidai.vercel.app
 
----
+## How it is built
 
-##  Key Features
+- Next.js 15 (app router), React 18, Tailwind CSS
+- Convex for saved chats, projects and the daily allowance
+- Google sign-in; the server sets its own signed session cookie
+- Models: Groq, Cloudflare Workers AI and Google Gemini, tried in order. When one is busy or out of free requests, the next takes over
+- Sandpack for the live preview in Code mode
 
-*  **AI-Powered Code Generation** via **Google Gemini API**
-*  **Live Preview** with **Sandpack** integration
-*  **Interactive Workspace** for real-time development
-*  **User Authentication & File Storage** using **Convex**
-*  **Premium Features & Monetization** with **PayPal Integration**
-*  **Clean UI/UX** with **Shadcn UI**, **Lucide Icons**, and **Tailwind CSS**
-*  Designed with scalability in mind and inspired by Figma-like UX principles
+| Folder | What is in it |
+|---|---|
+| `app/` | Pages and API routes (`/api/chat`, `/api/agent`, `/api/session`, `/api/config`, `/api/convex-token`) |
+| `components/` | The app shell, Chat, Code and the public pages |
+| `lib/agent/` | The Code mode agent: its loop, tools, checks and model connections |
+| `lib/chat/` | Chat streaming with fallback between models |
+| `lib/models.mjs` | The list of models and the order they are tried in |
+| `lib/limits.mjs` | The daily allowance |
+| `lib/data/`, `convex/` | Database functions. Every one checks who is signed in |
+| `tests/` | `npm test` |
 
----
+## Settings (server only)
 
-##  Tech Stack
+None of these may start with `NEXT_PUBLIC_`: they are secrets.
 
-| Frontend | Backend | APIs & Tools        | UI & Styling            |
-| -------- | ------- | ------------------- | ----------------------- |
-| Next.js  | Convex  | Google Gemini API   | Tailwind CSS            |
-| React    |         | PayPal Payments API | Shadcn UI, Lucide React |
-| Sandpack |         |                     | Figma (Design Mockups)  |
+| Name | What it is |
+|---|---|
+| `GEMINI_API_KEY` | Google Gemini key |
+| `GROQ_API_KEY` | Groq key |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | Cloudflare Workers AI |
+| `SESSION_SECRET` | A long random text that signs the sign-in cookie |
+| `CONVEX_AUTH_PRIVATE_KEY` | Signs the passes the database accepts. Make it with `node scripts/make-auth-keys.mjs` |
+| `DAILY_CHAT_LIMIT`, `DAILY_BUILD_LIMIT` | Optional. Default 30 and 5 |
 
----
+Public settings: `NEXT_PUBLIC_CONVEX_URL`, `NEXT_PUBLIC_GOOGLE_AUTH_CLIENT_ID_KEY`.
 
-##  Screenshots
-![Screenshot 2025-05-18 142907](https://github.com/user-attachments/assets/db695eda-5634-4f1e-90a6-1ad4013c700a)
-![Screenshot 2025-05-18 142917](https://github.com/user-attachments/assets/efcc43e3-6009-46df-9beb-af22b7a0a739)
-![Screenshot 2025-05-18 143345](https://github.com/user-attachments/assets/e026cf96-4e7d-44df-9902-8e8cf1df89a9)
-![Screenshot 2025-05-18 142949](https://github.com/user-attachments/assets/d47d1572-0779-4dcc-a2af-1bd206d90183)
-![Screenshot 2025-05-18 143345](https://github.com/user-attachments/assets/bdec691b-8831-4af8-a17d-cda8bdcec33b)
-![Screenshot 2025-05-18 143354](https://github.com/user-attachments/assets/09cf950b-afff-4763-ae22-06175c6f3129)
-![Screenshot 2025-05-18 143410](https://github.com/user-attachments/assets/ff440184-97a1-4a71-be32-923823bb41b2)
-![Screenshot 2025-05-18 143441](https://github.com/user-attachments/assets/20c1756a-0ec2-48d7-acbe-5d290b994cfc)
+The Convex deployment needs one setting of its own, `AUTH_JWKS`, also printed by `scripts/make-auth-keys.mjs`. At least one model key must be set, and `SESSION_SECRET` is required on the live site. `.env.example` lists every name.
 
+## Deploy order
 
+The website and the database functions must change together: this version calls functions the earlier one did not have, and no longer has the ones the earlier site calls.
 
+1. Push the Convex functions to the deployment the new site will use, and set `AUTH_JWKS` there.
+2. Set the server settings above on the host, with `NEXT_PUBLIC_CONVEX_URL` pointing at that deployment.
+3. Deploy the website.
 
-##  Live Demo
+Never run `npx convex dev` or `npx convex deploy` in a folder whose `.env.local` names a deployment a live site is using, unless that site is being switched over in the same step.
 
-Visit the live app: [**coidai.vercel.app**](https://coidai.vercel.app)
-
----
-
-##  Installation & Setup
+## Run it
 
 ```bash
-# Clone the repository
-git clone https://github.com/RahulRajGiri15/COID.ai
-cd COID.ai
-
-# Install dependencies
 npm install
-
-# Set up environment variables (create a .env.local file)
-# Include keys for Convex, Google sign-in, Gemini API and PayPal.
-# AI settings (names only):
-#   GEMINI_API_KEY          the Gemini key, kept on the server
-#   SESSION_SECRET          a long random text that signs the sign-in cookie
-#   AGENT_PROVIDER          optional: "gemini" (default) or "openai"
-#   AGENT_MODEL             optional: the model to use
-#   AGENT_FALLBACK_MODELS   optional: models to try when the first is busy
-#   OPENAI_API_KEY, OPENAI_BASE_URL   for OpenAI-style services (OpenAI, Ollama, OpenRouter)
-
-# Run the tests
-npm test
-
-# Start the development server
 npm run dev
-
-# Visit localhost:3000
 ```
 
----
+`/lab/chat` and `/lab/code` are test pages that work without signing in and keep their data in the browser. They are off in production.
 
-##  Project Structure Overview
+## Check it
 
-* `app/` — Main Next.js routes and layouts
-* `components/` — UI components built with Shadcn and Lucide
-* `lib/` — API utilities and helpers (e.g., Gemini, PayPal)
-* `convex/` — Convex backend logic for data storage and sessions
-
----
-
-##  Future Improvements
-
-*  Role-based access control
-*  Usage analytics and dashboards
-*  Plugin support for third-party APIs
-*  Multi-language code generation
-
----
-
-##  Author
-
-Made with ❤️ by **Rahul Kumar Giri**
-
-*  [Portfolio](https://rahulkumargiri.vercel.app/)
-*  [GitHub](https://github.com/RahulRajGiri15)
-*  [LinkedIn](https://www.linkedin.com/in/rahulkumargiri15/)
-
-
+```bash
+npm test
+npm run build
+node scripts/check-model.mjs gemini-flash   # can this model do Code mode?
+node scripts/check-access.mjs               # sign-in checks, against a local test database only
+```

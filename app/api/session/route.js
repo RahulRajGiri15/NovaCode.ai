@@ -3,6 +3,7 @@ import {
   SESSION_COOKIE,
   SESSION_MAX_AGE_SECONDS,
   createSessionToken,
+  readSessionToken,
   verifyGoogleAccessToken,
 } from "@/lib/session.mjs";
 
@@ -25,12 +26,21 @@ export async function POST(req) {
   if (!user) {
     return NextResponse.json({ error: "Google sign-in could not be confirmed." }, { status: 401 });
   }
-  const response = NextResponse.json({ ok: true });
+  const response = NextResponse.json({ ok: true, email: user.email });
   response.cookies.set(SESSION_COOKIE, createSessionToken(user.email), {
     ...cookieOptions,
     maxAge: SESSION_MAX_AGE_SECONDS,
   });
   return response;
+}
+
+// Who is signed in, if anyone. The cookie cannot be read by the page itself.
+export async function GET(req) {
+  const session = readSessionToken(req.cookies.get(SESSION_COOKIE)?.value);
+  return NextResponse.json(
+    { email: session?.email ?? null },
+    { headers: { "cache-control": "no-store" } }
+  );
 }
 
 // Sign out.

@@ -4,6 +4,8 @@ import { readRequest, publicMessage } from "@/lib/agent/request.mjs";
 import { IMPORTABLE_PACKAGES } from "@/lib/agent/sandbox.mjs";
 import { KNOWN_EXPORTS } from "@/lib/agent/knownExports.mjs";
 import { SESSION_COOKIE, agentAccess } from "@/lib/session.mjs";
+import { LIMIT_MESSAGES, countUse, giveBack } from "@/lib/usageServer.mjs";
+import { ndjsonResponse } from "@/lib/ndjson.mjs";
 
 export const runtime = "nodejs";
 // The longest the hosting platform lets one request run.
@@ -17,7 +19,8 @@ const HARD_STOP_MS = 280_000;
 const isDev = process.env.NODE_ENV !== "production";
 
 export async function POST(req) {
-  if (!agentAccess(req.cookies.get(SESSION_COOKIE)?.value).allowed) {
+  const access = agentAccess(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!access.allowed) {
     return NextResponse.json({ error: "Please sign in again to continue.", code: "signin" }, { status: 401 });
   }
 
@@ -26,61 +29,54 @@ export async function POST(req) {
   if (request.error) return NextResponse.json({ error: request.error }, { status: 400 });
   const startedAt = Date.now();
 
-  const encoder = new TextEncoder();
-  const stream = new ReadableStream({
-    async start(controller) {
-      let open = true;
-      // One JSON object per line, sent as it happens.
-      const send = (event) => {
-        if (!open) return;
-        try {
-          controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
-        } catch {
-          open = false;
-        }
-      };
-      try {
-        const provider = providerFromEnv(process.env, {
-          onFallback: (info) => {
-            console.warn(`[agent] ${info.from} unavailable, using ${info.to}: ${info.reason}`);
-            send({ type: "fallback" });
-          },
-        });
-        const result = await runAgent({
-          provider,
-          files: request.files,
-          messages: request.messages,
-          packages: IMPORTABLE_PACKAGES,
-          knownExports: KNOWN_EXPORTS,
-          deadline: startedAt + TIME_BUDGET_MS,
-          hardDeadline: startedAt + HARD_STOP_MS,
-          onEvent: send,
-          signal: req.signal,
-        });
-        const { modelError, ...shown } = result;
-        if (modelError) console.warn("[agent] stopped early:", modelError);
-        send({ type: "done", ...shown, ...(isDev && modelError ? { modelError } : {}) });
-      } catch (error) {
-        if (!req.signal.aborted) {
-          console.error("[agent] run failed:", error);
-          send({ type: "error", message: publicMessage(error, { isDev }) });
-        }
-      } finally {
-        open = false;
-        try {
-          controller.close();
-        } catch {
-          // The visitor already left.
-        }
-      }
-    },
-  });
+  // A request that ends with the preview's own short error report, right after
+  // an answer, is an automatic repair. It has its own, separate allowance.
+  const last = request.messages[request.messages.length - 1];
+  const before = request.messages[request.messages.length - 2];
+  const isRepair = last?.role === "preview" && before?.role === "ai" && last.content.length <= 4000;
+  const kind = isRepair ? "fix" : "build";
+  const email = access.session?.email ?? null;
+  let counted;
+  try {
+    counted = await countUse(email, kind);
+  } catch (error) {
+    console.error("[agent] could not check the daily limit:", error);
+    return NextResponse.json({ error: "Something went wrong on our side. Please try again." }, { status: 500 });
+  }
+  if (!counted.allowed) {
+    return NextResponse.json({ error: LIMIT_MESSAGES[kind], code: "limit", usage: counted.usage }, { status: 429 });
+  }
 
-  return new Response(stream, {
-    headers: {
-      "content-type": "application/x-ndjson; charset=utf-8",
-      "cache-control": "no-store, no-transform",
-      "x-accel-buffering": "no",
-    },
+  return ndjsonResponse(async (send) => {
+    if (counted.usage) send({ type: "usage", usage: counted.usage });
+    try {
+      const provider = providerFromEnv(process.env, {
+        model: typeof body.model === "string" ? body.model : undefined,
+        onFallback: (info) => {
+          console.warn(`[agent] ${info.from} unavailable, using ${info.to}: ${info.reason}`);
+          send({ type: "fallback", label: info.label });
+        },
+      });
+      const result = await runAgent({
+        provider,
+        files: request.files,
+        messages: request.messages,
+        packages: IMPORTABLE_PACKAGES,
+        knownExports: KNOWN_EXPORTS,
+        deadline: startedAt + TIME_BUDGET_MS,
+        hardDeadline: startedAt + HARD_STOP_MS,
+        onEvent: send,
+        signal: req.signal,
+      });
+      const { modelError, ...shown } = result;
+      if (modelError) console.warn("[agent] stopped early:", modelError);
+      send({ type: "done", ...shown, ...(isDev && modelError ? { modelError } : {}) });
+    } catch (error) {
+      if (req.signal.aborted) return;
+      console.error("[agent] run failed:", error);
+      // The loop only throws when nothing was built, so this request is not counted.
+      const usage = await giveBack(email, kind);
+      send({ type: "error", message: publicMessage(error, { isDev }), ...(usage ? { usage } : {}) });
+    }
   });
 }

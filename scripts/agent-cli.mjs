@@ -6,7 +6,8 @@
 // --in   start from the files of an earlier run
 // --out  save the result (files, answer, steps, token use) as JSON
 //
-// It reads the same settings as the website, from .env.local.
+// It reads the same settings as the website, from .env.local and
+// .env.development.local.
 
 import fs from "node:fs";
 import { runAgent, providerFromEnv } from "../lib/agent/index.mjs";
@@ -38,6 +39,7 @@ if (!prompt) {
 }
 
 loadEnvFile(".env.local");
+loadEnvFile(".env.development.local");
 const provider = providerFromEnv(process.env, {
   onFallback: (info) => console.log(`  (${info.from} is busy -> switching to ${info.to}: ${info.reason})`),
 });
