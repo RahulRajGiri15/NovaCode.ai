@@ -20,6 +20,7 @@ Live at https://coidai.vercel.app
 | `lib/chat/` | Chat streaming with fallback between models |
 | `lib/models.mjs` | The list of models and the order they are tried in |
 | `lib/limits.mjs` | The daily allowance |
+| `lib/desktop.mjs` | Where the desktop app installers are kept, for the download page (`/desktop`) |
 | `lib/data/`, `convex/` | Database functions. Every one checks who is signed in |
 | `tests/` | `npm test` |
 
@@ -38,6 +39,16 @@ None of these may start with `NEXT_PUBLIC_`: they are secrets.
 
 Public settings: `NEXT_PUBLIC_CONVEX_URL`, `NEXT_PUBLIC_GOOGLE_AUTH_CLIENT_ID_KEY`.
 
+Optional settings for the download page (`/desktop`) of the desktop app, read on the server only:
+
+| Name | What it is |
+|---|---|
+| `DESKTOP_WIN_URL` | Address of the Windows installer. Leave it out to use the built-in one, which always points at the newest release |
+| `DESKTOP_MAC_URL` | Address of the Mac installer. Until it is set, the page says "coming soon" for Mac |
+| `DESKTOP_LINUX_URL` | Address of the Linux installer. Until it is set, the page says "coming soon" for Linux |
+
+Each must be an `https` address; anything else is ignored. The page never shows these addresses: its buttons link to `/desktop/windows`, `/desktop/mac` and `/desktop/linux` on this site, which send the visitor on to the file. The page is built ahead of time, so redeploy after changing one.
+
 The Convex deployment needs one setting of its own, `AUTH_JWKS`, also printed by `scripts/make-auth-keys.mjs`. At least one model key must be set, and `SESSION_SECRET` is required on the live site. `.env.example` lists every name.
 
 ## Deploy order
@@ -47,6 +58,7 @@ The website and the database functions must change together: this version calls 
 1. Push the Convex functions to the deployment the new site will use, and set `AUTH_JWKS` there.
 2. Set the server settings above on the host, with `NEXT_PUBLIC_CONVEX_URL` pointing at that deployment.
 3. Deploy the website.
+4. The desktop app links to `https://coidai.coidcompany.com/desktop` as its download page: add that domain to the host, and to the allowed origins of the Google sign-in client, before the launch.
 
 Never run `npx convex dev` or `npx convex deploy` in a folder whose `.env.local` names a deployment a live site is using, unless that site is being switched over in the same step.
 

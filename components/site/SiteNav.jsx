@@ -9,7 +9,11 @@ export default function SiteNav() {
       <div className="site-container flex h-16 items-center gap-2">
         <Wordmark />
         <nav aria-label="Site" className="ml-auto flex items-center gap-1">
-          <Link href="/help" className="btn btn-ghost">
+          <Link href="/desktop" className="btn btn-ghost px-3 xs:px-4">
+            Download
+          </Link>
+          {/* The narrowest phones have room for two links; Help is also in the footer. */}
+          <Link href="/help" className="btn btn-ghost hidden xs:inline-flex">
             Help
           </Link>
           <SignInButton className="btn btn-quiet">Sign in</SignInButton>
