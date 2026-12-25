@@ -20,24 +20,6 @@ export const viewport = { width: "device-width", initialScale: 1, viewportFit: "
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${geist.variable} ${geistMono.variable} ${instrument.variable}`}>
-      <head>
-        {/* Google Analytics, on the live site only, so local builds and preview deploys are not counted */}
-        {process.env.VERCEL_ENV === "production" && (
-          <>
-            <script async src="https://www.googletagmanager.com/gtag/js?id=G-8LCP3CW31G"></script>
-            <script
-              dangerouslySetInnerHTML={{
-                __html: `
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-8LCP3CW31G');
-`,
-              }}
-            />
-          </>
-        )}
-      </head>
       <body>
         <Providers>{children}</Providers>
       </body>

@@ -143,6 +143,21 @@
 .anim-drawer { animation: slide-in-left var(--dur-long) var(--ease-out) both; }
 .anim-spin { animation: spin-slow 0.9s linear infinite; }
 
+/* The cookie question: a card at the bottom of the public pages. */
+.consent { position: fixed; z-index: var(--z-sticky-nav); right: max(var(--space-md), env(safe-area-inset-right)); bottom: max(var(--space-md), env(safe-area-inset-bottom)); left: max(var(--space-md), env(safe-area-inset-left)); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm) var(--space-lg); max-width: 52rem; margin-inline: auto; padding: var(--space-md) var(--space-lg); background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-card); box-shadow: var(--shadow-card); outline: none; }
+.consent-text { flex: 1 1 18rem; min-width: 0; }
+.consent-actions { display: flex; flex: 0 0 auto; gap: var(--space-xs); }
+/* Room to scroll, or to move by keyboard, out from under the card. */
+body:has(.consent) { padding-bottom: 8rem; }
+html:has(.consent) { scroll-padding-bottom: 8rem; }
+@media (max-width: 40rem) {
+  .consent { right: var(--space-xs); bottom: max(var(--space-xs), env(safe-area-inset-bottom)); left: var(--space-xs); padding: var(--space-md); }
+  .consent-actions { flex: 1 1 100%; }
+  .consent-actions .btn { flex: 1 1 0; }
+  body:has(.consent) { padding-bottom: 13rem; }
+  html:has(.consent) { scroll-padding-bottom: 13rem; }
+}
+
 @media (max-width: 60rem) { :root { --gutter: 24px; --section-gap-s: 80px; --section-gap: 96px; --section-gap-l: 120px; } }
 @media (max-width: 40rem) { :root { --gutter: 16px; --section-gap-s: 56px; --section-gap: 72px; --section-gap-l: 96px; --gap-columns: 16px; } }
 @media (prefers-reduced-motion: reduce) {

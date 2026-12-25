@@ -91,6 +91,9 @@ export default function SettingsScreen() {
           <Link href="/help" className="btn btn-ghost">
             Read the help page
           </Link>
+          <Link href="/privacy" className="btn btn-ghost">
+            Privacy
+          </Link>
         </section>
       </div>
     </div>

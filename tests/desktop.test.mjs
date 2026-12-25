@@ -69,7 +69,6 @@ test("desktop: the page links to this site and never shows where the files are k
   const page = await readFile(new URL("../app/desktop/page.jsx", import.meta.url), "utf8");
   assert.match(page, /"\/desktop\/windows"/);
   assert.doesNotMatch(page, /github|https?:\/\//i);
-  const owner = new URL(desktopDownloads({}).windows).pathname.split("/")[1];
-  assert.ok(owner.length > 0);
-  assert.equal(page.toLowerCase().includes(owner.toLowerCase()), false);
+  // The browser shows the address of the file it downloads, so that is COID's own too.
+  assert.equal(new URL(desktopDownloads({}).windows).hostname, "downloads.coidcompany.com");
 });

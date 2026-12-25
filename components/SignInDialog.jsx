@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useGoogleLogin } from "@react-oauth/google";
+import Link from "next/link";
 import { X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
@@ -78,7 +79,12 @@ export default function SignInDialog() {
             {working ? <Spinner className="h-5 w-5" /> : <GoogleMark />}
             Continue with Google
           </button>
-          <p className="mt-4 text-sm text-muted">Free to use. No card, no trial that runs out.</p>
+          <p className="mt-4 text-sm text-muted">
+            Free to use. No card, no trial that runs out.{" "}
+            <Link href="/privacy" className="underline hover:text-ink" onClick={() => setDialogOpen(false)}>
+              What we do with your data
+            </Link>
+          </p>
           <Dialog.Close className="icon-btn absolute right-3 top-3" aria-label="Close">
             <X className="h-5 w-5" aria-hidden="true" />
           </Dialog.Close>

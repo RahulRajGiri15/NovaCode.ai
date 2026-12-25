@@ -5,6 +5,7 @@ import { GoogleOAuthProvider } from "@react-oauth/google";
 import { Toaster } from "sonner";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import SignInDialog from "@/components/SignInDialog";
+import { Cookies } from "@/components/site/CookieBar";
 
 const convex = new ConvexReactClient(process.env.NEXT_PUBLIC_CONVEX_URL);
 
@@ -64,6 +65,7 @@ export default function Providers({ children }) {
       <AuthProvider>
         <ConvexProviderWithAuth client={convex} useAuth={useDatabaseAuth}>
           {children}
+          <Cookies />
           <SignInDialog />
           <Toaster
             theme="dark"

@@ -12,7 +12,7 @@ export function questions(limits) {
     },
     {
       q: "Who can see my chats and projects?",
-      a: "They are saved under the email you sign in with, and only you can open them. To get an answer, your message is sent to the model service that writes it, and free services may use what they receive to improve their products. Do not paste passwords or private details.",
+      a: "They are saved under the email you sign in with, and only you can open them. To get an answer, your message is sent to the model service that writes it, and free services may use what they receive to improve their products. Do not paste passwords or private details. The Privacy page has the whole list.",
     },
     {
       q: "What can Code mode build?",
