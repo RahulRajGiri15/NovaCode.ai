@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useData } from "@/context/DataContext";
+import { openQuestion } from "@/lib/client/returnPath.mjs";
 import { retryList } from "@/lib/client/retry.mjs";
 import { streamEvents } from "@/lib/client/stream.mjs";
 
@@ -219,7 +220,8 @@ export function useChat() {
 
   const stop = useCallback(() => abortRef.current?.abort(), []);
 
-  const signInAndRetry = useCallback(() => openSignIn(() => retry()), [openSignIn, retry]);
+  // The question goes along, so it can be sent after signing in.
+  const signIn = useCallback(() => openSignIn(openQuestion(messagesRef.current)), [openSignIn]);
 
-  return { messages, state, streaming, draft, error, send, retry, stop, signInAndRetry };
+  return { messages, state, streaming, draft, error, send, retry, stop, signIn };
 }

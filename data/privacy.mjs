@@ -32,14 +32,14 @@ export function privacy(env = process.env) {
       text: [
         `Your message goes to an AI service that writes the answer. Today we use: ${modelServices(env)}. It receives your message, the earlier messages in that chat and, in Code mode, the project's files. It does not receive your name or email from us. We use the free service, so what it receives may be used to improve its products, and people there may read some of it. Do not paste passwords or private details.`,
         "CodeSandbox runs the apps you build in Code mode, inside the preview. If you press \"Open a link you can share\" or \"Open the files in CodeSandbox\", a copy of the project's files is put on CodeSandbox, and anyone who has its address can open it. Deleting the project here does not delete that copy.",
-        "Google signs you in. Convex stores your account, chats and projects. Vercel runs this website. Like most websites, these services see your internet address when your browser connects to them. Google's sign-in script loads on every page, so this is true for Google even if you do not sign in.",
+        "Google signs you in. Convex stores your account, chats and projects. Vercel runs this website. Like most websites, these services see your internet address when your browser connects to them. Our pages connect your browser to Google only when you press Continue with Google, accept cookies, or are signed in with a Google picture.",
         "We do not sell your data, and we do not show ads.",
       ],
     },
     {
       title: "Cookies",
       text: [
-        "One cookie keeps you signed in for up to 30 days. It is needed, so we do not ask about it. Your browser also remembers your name and picture until you sign out, and small choices, such as the model you picked.",
+        "One cookie keeps you signed in for up to 30 days. Another one lasts up to ten minutes while you sign in. Both are needed, so we do not ask about them. If you have to sign in again in the middle of a chat, this tab keeps your email address and the message you could not send until you are back. Your browser also remembers your name and picture until you sign out, and small choices, such as the model you picked.",
         "We ask before we use cookies to count visits. Only if you press Accept does your browser load Google Analytics, which sets cookies named _ga. It tells Google which public pages were opened (Home, Download, Help and Privacy), which site or campaign brought you here, roughly where in the world you are, and what kind of device you use. Its script runs apart from our pages, and we tell it only which public page you opened and where you came from. It is removed while a chat, Code or settings screen is open, and those screens are not counted. Its advertising features are off.",
         "If you press Decline, or your browser asks sites not to track you, Google Analytics is not loaded and its cookies are removed. To change your answer, press Cookies at the bottom of any of those public pages. That link is not shown when your browser has already said no for you.",
       ],

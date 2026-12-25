@@ -280,6 +280,7 @@ test("cookies: addresses are cleaned before they are sent", () => {
   assert.equal(cleanReferrer(`${origin}/chat/k17abc?x=1`, origin), origin);
   assert.equal(cleanReferrer(`${origin}/help?x=1`, origin), `${origin}/help`);
   assert.equal(cleanReferrer("", origin), "");
+  assert.equal(cleanReferrer("https://accounts.google.com/", origin), "", "coming back from signing in is not a new source");
 });
 
 test("privacy page: names every model service that is switched on", () => {

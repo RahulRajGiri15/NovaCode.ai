@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { agentAccess, createSessionToken, readSessionToken, verifyGoogleAccessToken, SESSION_MAX_AGE_SECONDS } from "../lib/session.mjs";
+import { agentAccess, createSessionToken, readSessionToken, SESSION_MAX_AGE_SECONDS } from "../lib/session.mjs";
 
 const ENV = { SESSION_SECRET: "test-secret" };
 const NOW = 1_800_000_000_000;
@@ -53,28 +53,4 @@ test("session: the live site signs only with its own secret", () => {
   const token = createSessionToken("a@example.com", { ...live, SESSION_SECRET: "s" }, NOW);
   assert.deepEqual(readSessionToken(token, { ...live, SESSION_SECRET: "s" }, NOW), { email: "a@example.com" });
   assert.equal(readSessionToken(token, live, NOW), null);
-});
-
-const google = (status, body) => async () => ({ ok: status === 200, status, json: async () => body });
-const GOOD = { aud: "my-app", email: "a@example.com", email_verified: "true", expires_in: "3000" };
-
-test("google: a token issued to this app is accepted", async () => {
-  const user = await verifyGoogleAccessToken("tok", { clientId: "my-app", fetchImpl: google(200, GOOD) });
-  assert.deepEqual(user, { email: "a@example.com" });
-});
-
-test("google: tokens for another app, unverified emails and failures are refused", async () => {
-  const check = (status, body, token = "tok") =>
-    verifyGoogleAccessToken(token, { clientId: "my-app", fetchImpl: google(status, body) });
-  assert.equal(await check(200, { ...GOOD, aud: "someone-elses-app" }), null);
-  assert.equal(await check(200, { ...GOOD, email_verified: "false" }), null);
-  assert.equal(await check(200, { ...GOOD, email: undefined }), null);
-  assert.equal(await check(200, { ...GOOD, expires_in: "0" }), null);
-  assert.equal(await check(400, { error: "invalid_token" }), null);
-  assert.equal(await check(200, GOOD, ""), null);
-  assert.equal(await verifyGoogleAccessToken("tok", { clientId: "", fetchImpl: google(200, GOOD) }), null);
-  const down = async () => {
-    throw new Error("network");
-  };
-  assert.equal(await verifyGoogleAccessToken("tok", { clientId: "my-app", fetchImpl: down }), null);
 });

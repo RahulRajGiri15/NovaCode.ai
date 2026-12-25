@@ -4,8 +4,8 @@ import {
   SESSION_MAX_AGE_SECONDS,
   createSessionToken,
   readSessionToken,
-  verifyGoogleAccessToken,
 } from "@/lib/session.mjs";
+import { SIGN_IN_COOKIE, verifyGoogleIdToken } from "@/lib/google.mjs";
 
 export const runtime = "nodejs";
 
@@ -16,8 +16,8 @@ const cookieOptions = {
   path: "/",
 };
 
-// Called right after Google sign-in: swaps Google's short-lived token for our
-// own sign-in cookie.
+// Called when Google sends a visitor back: swaps Google's signed note for our
+// own sign-in cookie. The note is good only in the browser that asked for it.
 export async function POST(req) {
   // A form on another website can only send plain text or form data. Refusing
   // those stops it from signing a visitor into somebody else's account.
@@ -25,17 +25,20 @@ export async function POST(req) {
     return NextResponse.json({ error: "The request is not in the expected form." }, { status: 415 });
   }
   const body = await req.json().catch(() => null);
-  const user = await verifyGoogleAccessToken(body?.accessToken, {
+  const user = await verifyGoogleIdToken(body?.idToken, {
     clientId: process.env.NEXT_PUBLIC_GOOGLE_AUTH_CLIENT_ID_KEY,
+    secret: req.cookies.get(SIGN_IN_COOKIE)?.value,
   });
   if (!user) {
     return NextResponse.json({ error: "Google sign-in could not be confirmed." }, { status: 401 });
   }
-  const response = NextResponse.json({ ok: true, email: user.email });
+  const response = NextResponse.json({ ok: true, ...user });
   response.cookies.set(SESSION_COOKIE, createSessionToken(user.email), {
     ...cookieOptions,
     maxAge: SESSION_MAX_AGE_SECONDS,
   });
+  // Used once.
+  response.cookies.set(SIGN_IN_COOKIE, "", { ...cookieOptions, path: "/api/session", maxAge: 0 });
   return response;
 }
 

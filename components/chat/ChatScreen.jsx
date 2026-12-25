@@ -7,6 +7,7 @@ import LimitNotice, { limitReached } from "@/components/shell/LimitNotice";
 import Markdown from "@/components/shell/Markdown";
 import Spinner from "@/components/shell/Spinner";
 import { useData } from "@/context/DataContext";
+import { takeUnsent } from "@/lib/client/returnPath.mjs";
 import { useChat } from "./useChat";
 
 const STARTERS = [
@@ -91,6 +92,15 @@ export default function ChatScreen() {
   useEffect(() => {
     if (error?.code === "limit" && error.restore) setInput((current) => current || error.restore);
   }, [error]);
+
+  // So does a message that could not be sent because the sign-in had ended.
+  const restored = useRef(false);
+  useEffect(() => {
+    if (state !== "ready" || restored.current) return;
+    restored.current = true;
+    const text = takeUnsent(messages);
+    if (text) setInput((current) => current || text);
+  }, [state, messages]);
 
   // Follow the answer as it is written, unless the person scrolled up to read.
   useEffect(() => {
@@ -197,7 +207,7 @@ export default function ChatScreen() {
           )}
           {draft && <Answer live message={{ content: draft.text, model: draft.model?.label }} />}
           {error && error.code !== "limit" && (
-            <ErrorNote error={error} onRetry={atLimit ? null : chat.retry} onSignIn={chat.signInAndRetry} />
+            <ErrorNote error={error} onRetry={atLimit ? null : chat.retry} onSignIn={chat.signIn} />
           )}
         </div>
       </div>

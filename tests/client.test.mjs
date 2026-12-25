@@ -1,6 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { forgetPath, isAppPath, rememberPath, returnPath, shouldAskToSignIn } from "../lib/client/returnPath.mjs";
+import {
+  forgetOthers,
+  forgetPath,
+  isAppPath,
+  forgetLeaving,
+  openQuestion,
+  rememberLeaving,
+  rememberPath,
+  returnPath,
+  shouldAskToSignIn,
+  takeUnsent,
+} from "../lib/client/returnPath.mjs";
 import { retryList } from "../lib/client/retry.mjs";
 
 const fakeStorage = () => {
@@ -31,12 +42,71 @@ test("return path: only our own signed-in screens are accepted", () => {
   }
 });
 
+test("leaving for Google: an unsent message comes back once, to the same person only", () => {
+  const storage = fakeStorage();
+  const asked = [{ role: "user", content: "first" }, { role: "ai", content: "answer" }];
+  const leave = () => {
+    rememberPath("/chat/k1", storage);
+    rememberLeaving({ email: "a@example.com", unsent: "my question" }, storage);
+  };
+  leave();
+  forgetOthers("a@example.com", storage);
+  assert.equal(returnPath(storage), "/chat/k1");
+  assert.equal(takeUnsent(asked, storage), "my question");
+  assert.equal(takeUnsent(asked, storage), "");
+  leave();
+  assert.equal(takeUnsent([...asked, { role: "user", content: "my question" }], storage), "", "it was saved after all");
+  leave();
+  forgetOthers("b@example.com", storage);
+  assert.equal(returnPath(storage), "/chat");
+  assert.equal(takeUnsent(asked, storage), "");
+  rememberPath("/code", storage);
+  rememberLeaving({ email: null, unsent: "" }, storage);
+  forgetOthers("b@example.com", storage);
+  assert.equal(returnPath(storage), "/code", "a first sign-in still opens the screen that was asked for");
+});
+
+test("leaving for Google: cancelling there and leaving again keeps the message and its owner", () => {
+  const storage = fakeStorage();
+  const leaveTwice = () => {
+    rememberPath("/chat/k1", storage);
+    rememberLeaving({ email: "a@example.com", unsent: "my question" }, storage);
+    rememberLeaving({ email: null, unsent: "" }, storage);
+  };
+  leaveTwice();
+  assert.equal(takeUnsent([], storage), "my question");
+  leaveTwice();
+  forgetOthers("b@example.com", storage);
+  assert.equal(returnPath(storage), "/chat");
+  assert.equal(takeUnsent([], storage), "");
+  leaveTwice();
+  forgetLeaving(storage);
+  assert.equal(returnPath(storage), "/chat");
+  assert.equal(takeUnsent([], storage), "");
+});
+
+test("leaving for Google: only a question without an answer is kept", () => {
+  const [question, answer] = [{ role: "user", content: "continue" }, { role: "ai", content: "done" }];
+  assert.equal(openQuestion([question]), "continue");
+  assert.equal(openQuestion([question, { role: "error", content: "Please sign in again" }]), "continue");
+  assert.equal(openQuestion([question, answer]), "");
+  assert.equal(openQuestion([question, answer, { role: "preview", content: "error" }]), "");
+  assert.equal(openQuestion([]), "");
+  const storage = fakeStorage();
+  rememberLeaving({ email: "a@example.com", unsent: "continue" }, storage);
+  assert.equal(takeUnsent([question, answer], storage), "continue", "the same words were asked a second time");
+});
+
 test("return path: blocked storage does not break the page", () => {
   const broken = { getItem() { throw new Error("no"); }, setItem() { throw new Error("no"); }, removeItem() { throw new Error("no"); } };
   rememberPath("/code", broken);
   assert.equal(returnPath(broken), "/chat");
   assert.equal(shouldAskToSignIn(broken), false);
   forgetPath(broken);
+  rememberLeaving({ email: "a@example.com", unsent: "x" }, broken);
+  forgetOthers("b@example.com", broken);
+  forgetLeaving(broken);
+  assert.equal(takeUnsent([], broken), "");
 });
 
 test("return path: a browser that blocks site data entirely does not break the page", () => {

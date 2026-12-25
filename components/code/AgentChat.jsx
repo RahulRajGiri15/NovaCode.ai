@@ -7,6 +7,7 @@ import { useData } from "@/context/DataContext";
 import Composer from "@/components/shell/Composer";
 import LimitNotice, { limitReached } from "@/components/shell/LimitNotice";
 import Markdown from "@/components/shell/Markdown";
+import { openQuestion, takeUnsent } from "@/lib/client/returnPath.mjs";
 import AgentSteps from "./AgentSteps";
 
 /** The left-hand side of Code mode: what you asked for and what the AI did. */
@@ -17,6 +18,15 @@ export default function AgentChat() {
   const [input, setInput] = useState("");
   const scrollRef = useRef(null);
   const atLimit = usage ? limitReached(usage, "build") : problem === "limit";
+
+  // A request that could not be sent because the sign-in had ended.
+  const restored = useRef(false);
+  useEffect(() => {
+    if (state !== "ready" || restored.current) return;
+    restored.current = true;
+    const text = takeUnsent(messages);
+    if (text) setInput((current) => current || text);
+  }, [state, messages]);
 
   // Keep the newest message in view.
   useEffect(() => {
@@ -50,7 +60,7 @@ export default function AgentChat() {
                     <span className="min-w-0 break-words">{message.content}</span>
                   </p>
                   {problem === "signin" ? (
-                    <button type="button" className="btn btn-quiet mt-3" onClick={() => openSignIn(() => retry())}>
+                    <button type="button" className="btn btn-quiet mt-3" onClick={() => openSignIn(openQuestion(messages))}>
                       Sign in again
                     </button>
                   ) : !(problem === "limit" && atLimit) ? (

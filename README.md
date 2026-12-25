@@ -8,7 +8,7 @@ Live at https://coidai.vercel.app
 
 - Next.js 15 (app router), React 18, Tailwind CSS
 - Convex for saved chats, projects and the daily allowance
-- Google sign-in; the server sets its own signed session cookie
+- Google sign-in on Google's own page, with no pop-up window; the server checks the answer and sets its own signed session cookie
 - Models: Groq, Cloudflare Workers AI and Google Gemini, tried in order. When one is busy or out of free requests, the next takes over
 - Sandpack for the live preview in Code mode
 
@@ -20,6 +20,7 @@ Live at https://coidai.vercel.app
 | `lib/chat/` | Chat streaming with fallback between models |
 | `lib/models.mjs` | The list of models and the order they are tried in |
 | `lib/limits.mjs` | The daily allowance |
+| `lib/google.mjs` | Google sign-in: the address to send people to, and the check of what Google sends back |
 | `lib/desktop.mjs` | Where the desktop app installers are kept, for the download page (`/desktop`) |
 | `lib/client/analytics.mjs` | Google Analytics, loaded only after a visitor presses Accept, and only inside the empty hidden page `public/visits.html`. Off everywhere but the live site |
 | `data/privacy.mjs` | The text of the privacy page. Change it together with what the site stores or sends |
@@ -71,7 +72,7 @@ The website and the database functions must change together: this version calls 
 1. Push the Convex functions to the deployment the new site will use, and set `AUTH_JWKS` there.
 2. Set the server settings above on the host, with `NEXT_PUBLIC_CONVEX_URL` pointing at that deployment.
 3. Deploy the website.
-4. The desktop app links to `https://coidai.coidcompany.com/desktop` as its download page. That domain only sends visitors on to `coidai.vercel.app`. To run the site on it instead, first add it to the allowed origins of the Google sign-in client.
+4. The desktop app links to `https://coidai.coidcompany.com/desktop` as its download page. That domain only sends visitors on to `coidai.vercel.app`. To run the site on it instead, first add it, without a slash at the end, to the "Authorised redirect URIs" of the Google sign-in client. Google sends people back to that address; `https://coidai.vercel.app` and `http://localhost:3000` are there already, so signing in works locally only on port 3000.
 
 Never run `npx convex dev` or `npx convex deploy` in a folder whose `.env.local` names a deployment a live site is using, unless that site is being switched over in the same step.
 

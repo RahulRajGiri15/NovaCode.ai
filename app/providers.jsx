@@ -1,7 +1,6 @@
 "use client";
 import React, { useCallback, useMemo, useRef } from "react";
 import { ConvexProviderWithAuth, ConvexReactClient } from "convex/react";
-import { GoogleOAuthProvider } from "@react-oauth/google";
 import { Toaster } from "sonner";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import SignInDialog from "@/components/SignInDialog";
@@ -61,25 +60,23 @@ function useDatabaseAuth() {
 
 export default function Providers({ children }) {
   return (
-    <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_AUTH_CLIENT_ID_KEY}>
-      <AuthProvider>
-        <ConvexProviderWithAuth client={convex} useAuth={useDatabaseAuth}>
-          {children}
-          <Cookies />
-          <SignInDialog />
-          <Toaster
-            theme="dark"
-            position="top-center"
-            toastOptions={{
-              unstyled: true,
-              classNames: {
-                toast: "well flex items-center gap-3 px-4 py-3 text-sm text-ink shadow-card w-full",
-                actionButton: "btn btn-quiet",
-              },
-            }}
-          />
-        </ConvexProviderWithAuth>
-      </AuthProvider>
-    </GoogleOAuthProvider>
+    <AuthProvider>
+      <ConvexProviderWithAuth client={convex} useAuth={useDatabaseAuth}>
+        {children}
+        <Cookies />
+        <SignInDialog />
+        <Toaster
+          theme="dark"
+          position="top-center"
+          toastOptions={{
+            unstyled: true,
+            classNames: {
+              toast: "well flex items-center gap-3 px-4 py-3 text-sm text-ink shadow-card w-full",
+              actionButton: "btn btn-quiet",
+            },
+          }}
+        />
+      </ConvexProviderWithAuth>
+    </AuthProvider>
   );
 }

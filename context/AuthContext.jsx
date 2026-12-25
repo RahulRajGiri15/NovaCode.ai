@@ -1,6 +1,8 @@
 "use client";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { forgetPath } from "@/lib/client/returnPath.mjs";
+import { toast } from "sonner";
+import { readGoogleReturn, signInProblem } from "@/lib/client/googleReturn.mjs";
+import { forgetLeaving, forgetOthers, rememberLeaving, rememberPath } from "@/lib/client/returnPath.mjs";
 
 // Who is signed in. The proof is a cookie only the server can read, so the
 // page asks the server.
@@ -17,6 +19,41 @@ export function readStoredProfile() {
   }
 }
 
+function storeProfile({ name, picture }) {
+  try {
+    localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: name || "", picture: picture || "" }));
+  } catch {
+    // Private browsing: the account's saved name is used instead.
+  }
+}
+
+const askServer = (options) =>
+  fetch("/api/session", { cache: "no-store", ...options })
+    .then((response) => (response.ok ? response.json() : null))
+    .catch(() => null);
+
+/** Who is signed in when a page opens, finishing a sign-in that comes back from Google. */
+async function openSession(answer) {
+  let problem = answer?.error ? signInProblem(answer.error) : null;
+  if (answer?.idToken) {
+    const person = await askServer({
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ idToken: answer.idToken }),
+    });
+    if (person?.email) {
+      storeProfile(person);
+      forgetOthers(person.email);
+      return { email: person.email, problem: null };
+    }
+    problem = signInProblem();
+  }
+  const session = await askServer();
+  if (session?.email) forgetOthers(session.email);
+  // Reloading the page that Google answered lands here, already signed in.
+  return { email: session?.email || null, problem: session?.email ? null : problem };
+}
+
 export function AuthProvider({ children }) {
   // "loading" until the server has answered, then "in" or "out".
   const [status, setStatus] = useState("loading");
@@ -24,57 +61,73 @@ export function AuthProvider({ children }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   // True when the saved chats and projects cannot be reached.
   const [dataError, setDataError] = useState(false);
-  const afterSignIn = useRef(null);
+  // The person this page shows as signed in. Unlike `lastEmail` below, empty once their sign-in ended.
+  const shownEmail = useRef(null);
+  // True while Google's answer is being checked.
+  const [finishing, setFinishing] = useState(false);
+  const unsent = useRef("");
+  const opening = useRef(null);
   // The last person signed in on this page, also after their sign-in ended.
   const lastEmail = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/session", { cache: "no-store" })
-      .then((response) => response.json())
-      .then((data) => {
-        if (cancelled) return;
-        setEmail(data?.email || null);
-        lastEmail.current = data?.email || null;
-        setStatus(data?.email ? "in" : "out");
-      })
-      .catch(() => {
-        if (!cancelled) setStatus("out");
-      });
+    if (!opening.current) {
+      const answer = readGoogleReturn(window.location.hash);
+      if (answer) {
+        // Google's answer does not stay in the address bar. After this turn,
+        // so that the router already follows the address.
+        setTimeout(() => window.history.replaceState(null, "", window.location.pathname + window.location.search));
+      }
+      setFinishing(Boolean(answer?.idToken));
+      opening.current = openSession(answer);
+    }
+    opening.current.then(({ email: found, problem }) => {
+      if (cancelled) return;
+      lastEmail.current = found;
+      shownEmail.current = found;
+      setEmail(found);
+      setStatus(found ? "in" : "out");
+      setFinishing(false);
+      if (problem) {
+        toast(problem);
+        setDialogOpen(true);
+      }
+    });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  // Called by the sign-in dialog once the server has set its cookie.
-  const completeSignIn = useCallback((profile) => {
-    try {
-      localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: profile.name || "", picture: profile.picture || "" }));
-    } catch {
-      // Private browsing: the profile is simply fetched again next time.
-    }
-    if (lastEmail.current && lastEmail.current !== profile.email) {
-      // Somebody else signed in. A full page load drops the first person's
-      // chats and database access from memory.
-      forgetPath();
-      window.location.assign("/chat");
-      return;
-    }
-    lastEmail.current = profile.email;
-    setEmail(profile.email);
-    setStatus("in");
-    setDialogOpen(false);
-    afterSignIn.current?.();
-    afterSignIn.current = null;
+  // The Back button can bring this page back exactly as it was left, while
+  // somebody signed in or out in between. A fresh load then shows what is true.
+  useEffect(() => {
+    const onPageShow = async (event) => {
+      if (!event.persisted) return;
+      const session = await askServer();
+      if (session && (session.email || null) !== shownEmail.current) window.location.reload();
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
   }, []);
 
-  const openSignIn = useCallback((then) => {
-    afterSignIn.current = typeof then === "function" ? then : null;
+  /** Opens the sign-in box. `text` is a message to keep until the person is back. */
+  const openSignIn = useCallback((text) => {
+    // Opened a second time without a message: the first one is still waiting.
+    if (typeof text === "string") unsent.current = text;
     setDialogOpen(true);
+  }, []);
+
+  /** Leaves for Google's page. Google sends the person back to the front page. */
+  const goToGoogle = useCallback(() => {
+    rememberPath(window.location.pathname);
+    rememberLeaving({ email: lastEmail.current, unsent: unsent.current });
+    window.location.assign("/api/session/google");
   }, []);
 
   const signOut = useCallback(async () => {
     await fetch("/api/session", { method: "DELETE" }).catch(() => {});
+    forgetLeaving();
     try {
       localStorage.removeItem(PROFILE_KEY);
       // The key the earlier version of the site used.
@@ -88,13 +141,14 @@ export function AuthProvider({ children }) {
 
   // The server said the cookie is no longer good (it expired or was removed).
   const markSignedOut = useCallback(() => {
+    shownEmail.current = null;
     setEmail(null);
     setStatus("out");
   }, []);
 
   const value = useMemo(
-    () => ({ status, email, dialogOpen, setDialogOpen, openSignIn, completeSignIn, signOut, markSignedOut, dataError, setDataError }),
-    [status, email, dialogOpen, openSignIn, completeSignIn, signOut, markSignedOut, dataError]
+    () => ({ status, email, dialogOpen, setDialogOpen, finishing, openSignIn, goToGoogle, signOut, markSignedOut, dataError, setDataError }),
+    [status, email, dialogOpen, finishing, openSignIn, goToGoogle, signOut, markSignedOut, dataError]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

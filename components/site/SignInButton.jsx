@@ -4,13 +4,12 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { returnPath } from "@/lib/client/returnPath.mjs";
 
-/** Opens the sign-in dialog, then goes to the app. */
+/** Opens the sign-in dialog, or the app for someone already signed in. */
 export default function SignInButton({ children, className = "btn btn-lg btn-primary", signedInLabel }) {
   const { status, openSignIn } = useAuth();
   const router = useRouter();
-  const open = () => router.push(returnPath());
   return (
-    <button type="button" className={className} onClick={() => (status === "in" ? open() : openSignIn(open))}>
+    <button type="button" className={className} onClick={() => (status === "in" ? router.push(returnPath()) : openSignIn())}>
       {status === "in" && signedInLabel ? signedInLabel : children}
     </button>
   );

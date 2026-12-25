@@ -1,10 +1,8 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { useGoogleLogin } from "@react-oauth/google";
 import Link from "next/link";
 import { X } from "lucide-react";
-import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import Spinner from "@/components/shell/Spinner";
 
@@ -19,53 +17,36 @@ function GoogleMark() {
   );
 }
 
-// One dialog for the whole site. Google confirms who you are; our server
-// then sets its own sign-in cookie.
+// One dialog for the whole site. The button leaves for Google's own page; when
+// Google sends the person back, the dialog shows that the sign-in is finishing.
 export default function SignInDialog() {
-  const { dialogOpen, setDialogOpen, completeSignIn } = useAuth();
-  const [working, setWorking] = useState(false);
+  const { dialogOpen, setDialogOpen, finishing, goToGoogle } = useAuth();
+  const [leaving, setLeaving] = useState(false);
+  const working = leaving || finishing;
 
-  const googleLogin = useGoogleLogin({
-    onSuccess: async (tokenResponse) => {
-      setWorking(true);
-      try {
-        const accessToken = tokenResponse?.access_token;
-        const session = await fetch("/api/session", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ accessToken }),
-        });
-        const confirmed = session.ok ? await session.json() : null;
-        if (!confirmed?.email) {
-          toast("Sign-in could not be finished. Please try again.");
-          return;
-        }
-        // Name and picture, for the account button. Sign-in works without them.
-        const profile = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        })
-          .then((response) => (response.ok ? response.json() : null))
-          .catch(() => null);
-        completeSignIn({ email: confirmed.email, name: profile?.name, picture: profile?.picture });
-      } catch (error) {
-        console.error("Sign-in did not finish", error);
-        toast("Sign-in could not be finished. Please try again.");
-      } finally {
-        setWorking(false);
-      }
-    },
-    onError: (errorResponse) => {
-      console.error("Sign-in did not work", errorResponse);
-      toast("Google sign-in did not work. Please try again.");
-    },
-  });
+  // The Back button can bring this page back exactly as it was left.
+  useEffect(() => {
+    const onPageShow = (event) => {
+      if (event.persisted) setLeaving(false);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
 
   return (
-    <Dialog.Root open={dialogOpen} onOpenChange={setDialogOpen}>
+    <Dialog.Root
+      open={dialogOpen || finishing}
+      onOpenChange={(open) => {
+        setDialogOpen(open);
+        if (!open) setLeaving(false);
+      }}
+    >
       <Dialog.Portal>
         <Dialog.Overlay className="anim-fade fixed inset-0 z-modal bg-scrim" />
         <Dialog.Content className="anim-rise fixed inset-x-3 top-1/2 z-modal mx-auto max-h-[calc(100dvh-1.5rem)] max-w-md -translate-y-1/2 overflow-y-auto rounded-card border border-rule-2 bg-paper-2 p-6 shadow-card outline-none xs:p-8">
-          <Dialog.Title className="greeting text-4xl text-ink">sign in to coid ai</Dialog.Title>
+          <Dialog.Title className="greeting text-4xl text-ink">
+            {finishing ? "signing you in" : "sign in to coid ai"}
+          </Dialog.Title>
           <Dialog.Description className="mt-3 text-base text-ink-2">
             Your chats and the apps you build are saved to your Google account’s email, and only you can open them.
           </Dialog.Description>
@@ -74,10 +55,13 @@ export default function SignInDialog() {
             className="btn btn-lg btn-primary mt-6 w-full"
             aria-busy={working}
             disabled={working}
-            onClick={() => googleLogin()}
+            onClick={() => {
+              setLeaving(true);
+              goToGoogle();
+            }}
           >
             {working ? <Spinner className="h-5 w-5" /> : <GoogleMark />}
-            Continue with Google
+            {finishing ? "One moment…" : "Continue with Google"}
           </button>
           <p className="mt-4 text-sm text-muted">
             Free to use. No card, no trial that runs out.{" "}
@@ -85,9 +69,11 @@ export default function SignInDialog() {
               What we do with your data
             </Link>
           </p>
-          <Dialog.Close className="icon-btn absolute right-3 top-3" aria-label="Close">
-            <X className="h-5 w-5" aria-hidden="true" />
-          </Dialog.Close>
+          {!finishing && (
+            <Dialog.Close className="icon-btn absolute right-3 top-3" aria-label="Close">
+              <X className="h-5 w-5" aria-hidden="true" />
+            </Dialog.Close>
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
