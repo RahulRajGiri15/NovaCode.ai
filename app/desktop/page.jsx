@@ -26,7 +26,7 @@ const DOES = [
   },
   {
     title: "Connectors",
-    text: "Link it to services such as Notion, Linear or Figma, or add your own by pasting an address. It asks before it uses one.",
+    text: "Link it to services such as Notion or Linear, or add your own by pasting an address. It asks before it uses one.",
   },
   {
     title: "No usage limit",
