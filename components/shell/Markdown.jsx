@@ -7,12 +7,14 @@ const plugins = [remarkGfm];
 
 // Links in an answer open in a new tab and never hand over this page.
 const components = {
-  // A picture used as a link becomes the link's text.
+  // A picture used as a link becomes the link's text, unless there is other text.
   a: ({ node, children, ...props }) => {
-    const picture = node?.children?.find((child) => child.tagName === "img");
+    const inside = node?.children ?? [];
+    const picture = inside.find((child) => child.tagName === "img");
+    const label = inside.map((child) => (child.type === "text" ? child.value : "")).join("").trim();
     return (
       <a {...props} target="_blank" rel="noopener noreferrer nofollow">
-        {picture ? picture.properties?.alt || "Open the link" : children}
+        {picture ? label || picture.properties?.alt || "Open the link" : children}
       </a>
     );
   },
