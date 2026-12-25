@@ -19,6 +19,11 @@ const cookieOptions = {
 // Called right after Google sign-in: swaps Google's short-lived token for our
 // own sign-in cookie.
 export async function POST(req) {
+  // A form on another website can only send plain text or form data. Refusing
+  // those stops it from signing a visitor into somebody else's account.
+  if (!/^application\/json\b/i.test(req.headers.get("content-type") || "")) {
+    return NextResponse.json({ error: "The request is not in the expected form." }, { status: 415 });
+  }
   const body = await req.json().catch(() => null);
   const user = await verifyGoogleAccessToken(body?.accessToken, {
     clientId: process.env.NEXT_PUBLIC_GOOGLE_AUTH_CLIENT_ID_KEY,

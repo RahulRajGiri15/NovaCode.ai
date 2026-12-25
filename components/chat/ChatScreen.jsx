@@ -67,7 +67,7 @@ function ErrorNote({ error, onRetry, onSignIn }) {
           <button type="button" className="btn btn-quiet mt-3" onClick={onSignIn}>
             Sign in again
           </button>
-        ) : error.code !== "save" ? (
+        ) : error.code !== "save" && onRetry ? (
           <button type="button" className="btn btn-quiet mt-3" onClick={onRetry}>
             Try again
           </button>
@@ -85,7 +85,7 @@ export default function ChatScreen() {
   const scrollRef = useRef(null);
   const stick = useRef(true);
   const firstName = (data.user?.name || "").trim().split(/\s+/)[0];
-  const atLimit = limitReached(data.usage, "chat") || error?.code === "limit";
+  const atLimit = data.usage ? limitReached(data.usage, "chat") : error?.code === "limit";
 
   // A message refused by the daily limit goes back into the box.
   useEffect(() => {
@@ -124,6 +124,16 @@ export default function ChatScreen() {
     />
   );
 
+  if (state === "error") {
+    return (
+      <div role="alert" className="flex h-full flex-col items-center justify-center gap-4 px-4 text-center">
+        <p className="text-ink">This chat could not be opened.</p>
+        <button type="button" className="btn btn-quiet" onClick={() => window.location.reload()}>
+          Reload the page
+        </button>
+      </div>
+    );
+  }
   if (state === "missing") {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 px-4 text-center">
@@ -187,7 +197,7 @@ export default function ChatScreen() {
           )}
           {draft && <Answer live message={{ content: draft.text, model: draft.model?.label }} />}
           {error && error.code !== "limit" && (
-            <ErrorNote error={error} onRetry={chat.retry} onSignIn={chat.signInAndRetry} />
+            <ErrorNote error={error} onRetry={atLimit ? null : chat.retry} onSignIn={chat.signInAndRetry} />
           )}
         </div>
       </div>

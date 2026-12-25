@@ -5,14 +5,18 @@ import { useAuth } from "@/context/AuthContext";
 import ConvexData from "@/components/providers/ConvexData";
 import AppShell from "@/components/shell/AppShell";
 import Spinner from "@/components/shell/Spinner";
+import { forgetPath, rememberPath } from "@/lib/client/returnPath.mjs";
 
 // Everything in this folder needs a sign-in. Signed-out visitors go to the
-// front page.
+// front page, which asks them to sign in and then brings them back here.
 export default function AppLayout({ children }) {
   const { status, dataError } = useAuth();
   const router = useRouter();
   useEffect(() => {
-    if (status === "out") router.replace("/");
+    if (status === "in") forgetPath();
+    if (status !== "out") return;
+    rememberPath(window.location.pathname);
+    router.replace("/");
   }, [status, router]);
 
   if (status !== "in") {

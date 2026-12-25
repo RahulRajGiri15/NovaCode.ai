@@ -8,7 +8,7 @@ export function questions(limits) {
     },
     {
       q: "Which AI models answer?",
-      a: "Open models run by Groq and Cloudflare, and Google's Gemini. Leave the picker on Auto and COID AI chooses; if one service is busy or out of free requests, the next one answers instead.",
+      a: "Free ones, such as Google's Gemini. The picker under the message box lists the models you can use right now. Leave it on Auto and COID AI chooses; if one model is busy or out of free requests, the next one answers instead.",
     },
     {
       q: "Who can see my chats and projects?",

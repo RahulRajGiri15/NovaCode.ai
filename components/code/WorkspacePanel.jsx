@@ -72,7 +72,8 @@ export default function WorkspacePanel() {
   useEffect(() => {
     if (!fullScreen) return;
     const onKey = (event) => {
-      if (event.key === "Escape") setFullScreen(false);
+      // An open menu uses the key first, to close itself.
+      if (event.key === "Escape" && !event.defaultPrevented) setFullScreen(false);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -90,8 +91,11 @@ export default function WorkspacePanel() {
         if (!links) await new Promise((resolve) => setTimeout(resolve, 300));
       }
       if (!links) throw new Error("The preview is not ready yet.");
-      if (tabWindow) tabWindow.location.href = links[which];
-      else window.location.href = links[which];
+      if (tabWindow) {
+        // The new page must not be able to change this one.
+        tabWindow.opener = null;
+        tabWindow.location.href = links[which];
+      } else window.location.href = links[which];
     } catch (error) {
       tabWindow?.close();
       console.error(error);

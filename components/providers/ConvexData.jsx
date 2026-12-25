@@ -6,8 +6,9 @@ import { DataContext } from "@/context/DataContext";
 import { readStoredProfile, useAuth } from "@/context/AuthContext";
 import { useSiteConfig } from "@/lib/client/useSiteConfig";
 
-// An id that is not one of ours (a mistyped address) is treated as "not found".
-const orNull = (promise) => promise.catch(() => null);
+// An id that cannot be one of ours (a mistyped address) is "not found". Any
+// other failure is shown as one, so nobody is told their work is gone.
+const looksLikeId = (id) => /^[a-z0-9]{20,40}$/.test(String(id));
 
 // The signed-in screens' data, kept in the database.
 export default function ConvexData({ children }) {
@@ -18,8 +19,8 @@ export default function ConvexData({ children }) {
   // The database turned the sign-in down, or never answered: say so instead
   // of showing "Opening…" for ever.
   useEffect(() => {
-    if (isAuthenticated || isLoading) return;
-    const timer = setTimeout(() => setDataError(true), 12000);
+    if (isAuthenticated) return;
+    const timer = setTimeout(() => setDataError(true), isLoading ? 25000 : 12000);
     return () => clearTimeout(timer);
   }, [isAuthenticated, isLoading, setDataError]);
   const skip = isAuthenticated ? {} : "skip";
@@ -52,12 +53,12 @@ export default function ConvexData({ children }) {
 
   const actions = useMemo(
     () => ({
-      loadConversation: (id) => orNull(convex.query(api.conversations.get, { id })),
+      loadConversation: async (id) => (looksLikeId(id) ? convex.query(api.conversations.get, { id }) : null),
       saveConversation: ({ id, messages, model }) =>
         convex.mutation(api.conversations.save, { ...(id ? { id } : {}), messages, ...(model ? { model } : {}) }),
       removeConversation: (id) => convex.mutation(api.conversations.remove, { id }),
       createWorkspace: (messages) => convex.mutation(api.workspace.create, { messages }),
-      loadWorkspace: (id) => orNull(convex.query(api.workspace.get, { id })),
+      loadWorkspace: async (id) => (looksLikeId(id) ? convex.query(api.workspace.get, { id }) : null),
       saveWorkspace: (id, { messages, files }) => convex.mutation(api.workspace.save, { id, messages, files }),
       removeWorkspace: (id) => convex.mutation(api.workspace.remove, { id }),
     }),

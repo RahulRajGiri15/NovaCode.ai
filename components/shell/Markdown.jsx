@@ -7,7 +7,23 @@ const plugins = [remarkGfm];
 
 // Links in an answer open in a new tab and never hand over this page.
 const components = {
-  a: ({ node, ...props }) => <a {...props} target="_blank" rel="noopener noreferrer nofollow" />,
+  // A picture used as a link becomes the link's text.
+  a: ({ node, children, ...props }) => {
+    const picture = node?.children?.find((child) => child.tagName === "img");
+    return (
+      <a {...props} target="_blank" rel="noopener noreferrer nofollow">
+        {picture ? picture.properties?.alt || "Open the link" : children}
+      </a>
+    );
+  },
+  // A picture would be fetched from any address the text names, without a
+  // click, and could carry parts of the conversation there. Show a link.
+  img: ({ src, alt }) =>
+    src ? (
+      <a href={src} target="_blank" rel="noopener noreferrer nofollow">
+        {alt || "Open the picture"}
+      </a>
+    ) : null,
 };
 
 // Models sometimes write a bare <br> where they mean a line break.

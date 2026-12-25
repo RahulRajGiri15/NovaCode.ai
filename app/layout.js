@@ -7,9 +7,12 @@ const geistMono = Geist_Mono({ subsets: ["latin"], weight: ["400"], variable: "-
 const instrument = Instrument_Serif({ subsets: ["latin"], weight: ["400"], variable: "--font-instrument", display: "swap" });
 
 export const metadata = {
+  metadataBase: new URL("https://coidai.vercel.app"),
   title: { default: "COID AI", template: "%s · COID AI" },
   description: "A free AI assistant with two modes: chat with a model you pick, or describe an app and watch it get built.",
   icons: { icon: "/icon.svg" },
+  openGraph: { siteName: "COID AI", type: "website", images: ["/screens/chat-laptop.png"] },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#110f1a" };

@@ -16,7 +16,7 @@ export default function AgentChat() {
   const { usage } = useData();
   const [input, setInput] = useState("");
   const scrollRef = useRef(null);
-  const atLimit = limitReached(usage, "build") || problem === "limit";
+  const atLimit = usage ? limitReached(usage, "build") : problem === "limit";
 
   // Keep the newest message in view.
   useEffect(() => {
@@ -53,7 +53,7 @@ export default function AgentChat() {
                     <button type="button" className="btn btn-quiet mt-3" onClick={() => openSignIn(() => retry())}>
                       Sign in again
                     </button>
-                  ) : problem !== "limit" ? (
+                  ) : !(problem === "limit" && atLimit) ? (
                     <button type="button" className="btn btn-quiet mt-3" onClick={retry} disabled={running}>
                       Try again
                     </button>

@@ -16,7 +16,7 @@ export default function SiteNav() {
           <Link href="/help" className="btn btn-ghost hidden xs:inline-flex">
             Help
           </Link>
-          <SignInButton className="btn btn-quiet">Sign in</SignInButton>
+          <SignInButton className="btn btn-quiet" signedInLabel="Open app">Sign in</SignInButton>
         </nav>
       </div>
     </header>

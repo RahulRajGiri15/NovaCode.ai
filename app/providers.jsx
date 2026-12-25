@@ -31,6 +31,7 @@ function useDatabaseAuth() {
         }
         if (!response) throw new Error("offline");
         if (response.status === 401) {
+          cached.current = { token: null, until: 0 };
           markSignedOut();
           return null;
         }

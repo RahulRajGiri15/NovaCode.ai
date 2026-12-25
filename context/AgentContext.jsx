@@ -116,7 +116,7 @@ export function AgentProvider({ store, model, autoStart = false, onUsage, childr
           await store.save({ messages: nextMessages, files: result.files });
         } catch (error) {
           console.error(error);
-          toast("Your app was built, but saving it failed. Check your connection.");
+          toast(`Your app was built, but saving it failed. ${error?.data?.message || "Check your connection."}`);
         }
       } catch (error) {
         // A preview crash from the last successful run is not sent to the

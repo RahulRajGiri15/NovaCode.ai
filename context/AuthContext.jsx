@@ -1,5 +1,6 @@
 "use client";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { forgetPath } from "@/lib/client/returnPath.mjs";
 
 // Who is signed in. The proof is a cookie only the server can read, so the
 // page asks the server.
@@ -24,6 +25,8 @@ export function AuthProvider({ children }) {
   // True when the saved chats and projects cannot be reached.
   const [dataError, setDataError] = useState(false);
   const afterSignIn = useRef(null);
+  // The last person signed in on this page, also after their sign-in ended.
+  const lastEmail = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -32,6 +35,7 @@ export function AuthProvider({ children }) {
       .then((data) => {
         if (cancelled) return;
         setEmail(data?.email || null);
+        lastEmail.current = data?.email || null;
         setStatus(data?.email ? "in" : "out");
       })
       .catch(() => {
@@ -49,6 +53,14 @@ export function AuthProvider({ children }) {
     } catch {
       // Private browsing: the profile is simply fetched again next time.
     }
+    if (lastEmail.current && lastEmail.current !== profile.email) {
+      // Somebody else signed in. A full page load drops the first person's
+      // chats and database access from memory.
+      forgetPath();
+      window.location.assign("/chat");
+      return;
+    }
+    lastEmail.current = profile.email;
     setEmail(profile.email);
     setStatus("in");
     setDialogOpen(false);

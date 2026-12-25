@@ -16,6 +16,9 @@ const TIME_BUDGET_MS = 230_000;
 // A model call still waiting at this point is given up, for the same reason.
 const HARD_STOP_MS = 280_000;
 
+// A run that fails within this many model calls is not counted.
+const FREE_STEPS = 2;
+
 const isDev = process.env.NODE_ENV !== "production";
 
 export async function POST(req) {
@@ -49,6 +52,7 @@ export async function POST(req) {
 
   return ndjsonResponse(async (send) => {
     if (counted.usage) send({ type: "usage", usage: counted.usage });
+    let steps = 0;
     try {
       const provider = providerFromEnv(process.env, {
         model: typeof body.model === "string" ? body.model : undefined,
@@ -65,7 +69,10 @@ export async function POST(req) {
         knownExports: KNOWN_EXPORTS,
         deadline: startedAt + TIME_BUDGET_MS,
         hardDeadline: startedAt + HARD_STOP_MS,
-        onEvent: send,
+        onEvent: (event) => {
+          if (event.type === "thinking") steps += 1;
+          send(event);
+        },
         signal: req.signal,
       });
       const { modelError, ...shown } = result;
@@ -74,8 +81,9 @@ export async function POST(req) {
     } catch (error) {
       if (req.signal.aborted) return;
       console.error("[agent] run failed:", error);
-      // The loop only throws when nothing was built, so this request is not counted.
-      const usage = await giveBack(email, kind);
+      // Nothing was built. The use is given back when the AI was not available
+      // from the start; a longer run has already spent the shared free requests.
+      const usage = steps <= FREE_STEPS ? await giveBack(email, kind) : null;
       send({ type: "error", message: publicMessage(error, { isDev }), ...(usage ? { usage } : {}) });
     }
   });

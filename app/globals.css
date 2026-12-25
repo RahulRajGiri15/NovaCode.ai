@@ -91,7 +91,7 @@
   .well { background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); }
 
   .menu {
-    z-index: var(--z-dropdown); min-width: 13rem; max-width: min(22rem, calc(100vw - 1rem));
+    z-index: calc(var(--z-modal) + 10); min-width: 13rem; max-width: min(22rem, calc(100vw - 1rem));
     padding: var(--space-2xs);
     background: var(--color-paper-3); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-card);
   }

@@ -3,7 +3,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useData } from "@/context/DataContext";
+import { retryList } from "@/lib/client/retry.mjs";
 import { streamEvents } from "@/lib/client/stream.mjs";
+
+/** Pressing "New chat" on an unsaved chat leaves the address as it is, so the screen is told. */
+export const NEW_CHAT_EVENT = "coid:new-chat";
 
 const routeIdFrom = (pathname, home) => (pathname.startsWith(`${home}/`) ? decodeURIComponent(pathname.slice(home.length + 1)) : null);
 
@@ -21,7 +25,7 @@ export function useChat() {
   const routeId = routeIdFrom(pathname, home);
 
   const [messages, setMessages] = useState([]);
-  // "loading" | "ready" | "missing"
+  // "loading" | "ready" | "missing" | "error"
   const [state, setState] = useState(routeId ? "loading" : "ready");
   const [streaming, setStreaming] = useState(false);
   const [draft, setDraft] = useState(null); // the answer being written: { text, model }
@@ -37,33 +41,53 @@ export function useChat() {
   // Open the conversation the address names, or start an empty one.
   const shown = useRef(undefined);
   const loadPending = useRef(false);
+  // Goes up each time another conversation takes the screen.
+  const opened = useRef(0);
+  const clear = useCallback((id) => {
+    opened.current += 1;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    idRef.current = id;
+    setMessages([]);
+    setDraft(null);
+    setError(null);
+    setStreaming(false);
+  }, []);
   useEffect(() => {
     if (shown.current !== routeId) {
       shown.current = routeId;
       // The address changed because this screen just saved a new conversation.
       if (routeId && routeId === idRef.current) return;
-      abortRef.current?.abort();
-      abortRef.current = null;
-      idRef.current = routeId;
-      setMessages([]);
-      setDraft(null);
-      setError(null);
-      setStreaming(false);
+      clear(routeId);
       loadPending.current = Boolean(routeId);
       setState(routeId ? "loading" : "ready");
     }
     if (!loadPending.current || !data.ready) return;
     loadPending.current = false;
-    dataRef.current.loadConversation(routeId).then((found) => {
-      if (shown.current !== routeId) return;
-      if (!found) {
-        setState("missing");
-        return;
-      }
-      setMessages(Array.isArray(found.messages) ? found.messages : []);
-      setState("ready");
-    });
-  }, [routeId, data.ready]);
+    dataRef.current
+      .loadConversation(routeId)
+      .then((found) => {
+        if (shown.current !== routeId) return;
+        if (!found) {
+          setState("missing");
+          return;
+        }
+        setMessages(Array.isArray(found.messages) ? found.messages : []);
+        setState("ready");
+      })
+      .catch((loadError) => {
+        console.error(loadError);
+        if (shown.current === routeId) setState("error");
+      });
+  }, [routeId, data.ready, clear]);
+
+  useEffect(() => {
+    const startNew = () => {
+      if (window.location.pathname === home) clear(null);
+    };
+    window.addEventListener(NEW_CHAT_EVENT, startNew);
+    return () => window.removeEventListener(NEW_CHAT_EVENT, startNew);
+  }, [home, clear]);
 
   const mounted = useRef(true);
   useEffect(() => {
@@ -76,9 +100,10 @@ export function useChat() {
 
   const save = useCallback(
     async (list, model) => {
+      const conversation = opened.current;
       try {
         const id = await dataRef.current.saveConversation({ id: idRef.current || undefined, messages: list, model });
-        if (!idRef.current) {
+        if (conversation === opened.current && !idRef.current) {
           idRef.current = id;
           // Put the new conversation's address in the bar without reloading the
           // screen, unless the person has already gone somewhere else.
@@ -88,14 +113,20 @@ export function useChat() {
         }
       } catch (saveError) {
         console.error(saveError);
-        setError({ message: "This conversation could not be saved. Check your connection.", code: "save" });
+        if (conversation !== opened.current) return;
+        setError({
+          message: saveError?.data?.message || "This conversation could not be saved. Check your connection.",
+          code: "save",
+        });
       }
     },
     [home]
   );
 
+  // `previous` is what to show again if a second try brings nothing at all.
   const run = useCallback(
-    async (list) => {
+    async (list, previous = list) => {
+      const conversation = opened.current;
       const controller = new AbortController();
       abortRef.current = controller;
       setStreaming(true);
@@ -104,7 +135,7 @@ export function useChat() {
       let text = "";
       let model = null;
       const finish = async (extra) => {
-        const next = text ? [...list, { role: "ai", content: text, ...(model ? { model: model.label } : {}), ...extra }] : list;
+        const next = text ? [...list, { role: "ai", content: text, ...(model ? { model: model.label } : {}), ...extra }] : previous;
         setMessages(next);
         setDraft(null);
         await save(next, dataRef.current.chosen?.chat);
@@ -137,17 +168,20 @@ export function useChat() {
         console.error(runError);
         if (runError.usage) dataRef.current.setUsage(runError.usage);
         if (runError.code === "limit") {
-          // Nothing was sent: hand the message back to the box.
-          setMessages(list.slice(0, -1));
+          // Nothing was sent: hand a new message back to the box.
+          const isNew = previous === list;
+          setMessages(isNew ? list.slice(0, -1) : previous);
           setDraft(null);
-          setError({ code: "limit", restore: list[list.length - 1]?.content || "" });
+          setError({ code: "limit", restore: isNew ? list[list.length - 1]?.content || "" : "" });
           return;
         }
         if (text) await finish({ stopped: true });
         else {
-          setMessages(list);
+          setMessages(previous);
           setDraft(null);
         }
+        // Another conversation took the screen while this one was being saved.
+        if (conversation !== opened.current) return;
         setError({ message: runError.message || "Something went wrong. Please try again.", code: runError.code });
       } finally {
         if (abortRef.current === controller) {
@@ -173,17 +207,19 @@ export function useChat() {
   // Asks again for an answer to the last message.
   const retry = useCallback(() => {
     if (abortRef.current) return;
-    const list = messagesRef.current;
-    if (!list.length || list[list.length - 1].role !== "user") {
+    const previous = messagesRef.current;
+    const list = retryList(previous);
+    if (!list) {
       setError(null);
       return;
     }
-    run(list);
+    setMessages(list);
+    run(list, previous);
   }, [run]);
 
   const stop = useCallback(() => abortRef.current?.abort(), []);
 
   const signInAndRetry = useCallback(() => openSignIn(() => retry()), [openSignIn, retry]);
 
-  return { messages, state, streaming, draft, error, setError, send, retry, stop, signInAndRetry };
+  return { messages, state, streaming, draft, error, send, retry, stop, signInAndRetry };
 }

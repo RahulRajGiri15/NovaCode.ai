@@ -66,6 +66,9 @@ export function fakeCtx(identity = null) {
         async collect() {
           return sorted().map((row) => ({ ...row }));
         },
+        async *[Symbol.asyncIterator]() {
+          for (const row of sorted()) yield { ...row };
+        },
         async first() {
           return sorted().map((row) => ({ ...row }))[0] ?? null;
         },

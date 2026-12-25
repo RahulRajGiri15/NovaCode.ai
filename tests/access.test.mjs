@@ -175,3 +175,24 @@ test("a project too large to store whole is refused, never saved in part", async
   await assert.rejects(saveWorkspace(as(db, ANA), { id, files }), refusedWith("too_large"));
   assert.equal((await db.db.get(id)).fileData?.["/App.js"], undefined);
 });
+
+test("a person with a great deal saved still gets a list, and must make room before adding more", async () => {
+  const ctx = fakeCtx();
+  const ann = as(ctx, "ann@example.com");
+  const user = await ensureUser(ann, { name: "Ann" });
+  const big = "x".repeat(400_000);
+  for (let n = 0; n < 30; n += 1) {
+    await ctx.db.insert("conversations", { owner: "ann@example.com", title: `chat ${n}`, messages: [{ role: "user", content: big }], updatedAt: n });
+    await ctx.db.insert("workspace", { user, messages: [{ role: "user", content: big }], title: `app ${n}` });
+  }
+  const chats = await listConversations(ann);
+  assert.ok(chats.length >= 19 && chats.length <= 21, `read ${chats.length} rows`);
+  assert.equal(chats[0].title, "chat 29", "the newest come first");
+  const apps = await listWorkspaces(ann);
+  assert.ok(apps.length >= 19 && apps.length <= 21, `read ${apps.length} rows`);
+  assert.equal(apps[0].title, "app 29");
+  const message = [{ role: "user", content: "hi" }];
+  await assert.rejects(saveConversation(ann, { messages: message }), (error) => error.data?.code === "full");
+  await assert.rejects(createWorkspace(ann, { messages: message }), (error) => error.data?.code === "full");
+  await saveConversation(ann, { id: chats[0].id, messages: message });
+});

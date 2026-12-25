@@ -8,6 +8,7 @@ import Wordmark from "./Wordmark";
 import UsageNote from "./UsageNote";
 import { useData } from "@/context/DataContext";
 import { groupByAge } from "@/lib/client/time.mjs";
+import { NEW_CHAT_EVENT } from "@/components/chat/useChat";
 
 function HistoryRow({ item, href, active, onNavigate, onRemove }) {
   const [confirming, setConfirming] = useState(false);
@@ -83,7 +84,15 @@ export default function Sidebar({ mode, onNavigate }) {
         <Wordmark href={home} />
       </div>
       <div className="px-3 pb-3">
-        <Link href={home} onClick={onNavigate} className="btn btn-quiet w-full justify-start lowercase">
+        <Link
+          href={home}
+          onClick={(event) => {
+            // With a modifier key the link opens in another tab; this one stays as it is.
+            if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+            if (!isCode) window.dispatchEvent(new Event(NEW_CHAT_EVENT));
+            onNavigate?.();
+          }}
+          className="btn btn-quiet w-full justify-start lowercase">
           <Plus className="h-4 w-4" aria-hidden="true" />
           {isCode ? "New project" : "New chat"}
         </Link>
