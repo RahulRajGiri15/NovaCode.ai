@@ -63,7 +63,9 @@ sha256sum COID-AI-Setup-0.2.0.exe
 ln -sfn COID-AI-Setup-0.2.0.exe COID-AI-Setup.exe
 ```
 
-The version before stays beside it: pointing the name back undoes the change.
+Then write the new number in `latest.json` in the same folder, for example `{ "windows": "0.2.0" }`. The desktop app reads it once a day and tells people that a new version is ready, so change it only after the installer's link works.
+
+The version before stays beside it: pointing the name back, and writing the earlier number in `latest.json`, undoes the change. Do not delete `latest.json`: apps that already read the new number would keep showing it.
 
 ## Deploy order
 

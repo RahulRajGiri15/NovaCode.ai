@@ -54,7 +54,7 @@ export function privacy(env = process.env) {
     {
       title: "The desktop app",
       text: [
-        "The COID AI app for Windows needs no account. It answers on your own computer and keeps your chats there; they are not sent to us. It downloads the model from Hugging Face, and the program that runs the model from GitHub. When it searches the web, or uses a service you connected, what it looks up goes to that service. When you download the installer, our server notes your internet address and the time, as web servers do.",
+        "The COID AI app for Windows needs no account. It answers on your own computer and keeps your chats there; they are not sent to us. It downloads the model from Hugging Face, and the program that runs the model from GitHub. When it searches the web, or uses a service you connected, what it looks up goes to that service. Once a day the app asks our server for the newest version number. Nothing about you or your chats is sent. When you download the installer, or the app asks for the version number, our server notes your internet address and the time, as web servers do.",
       ],
     },
     {
