@@ -140,11 +140,16 @@ export default function Desktop() {
         <section id="install" className="site-container pb-24">
           <div className="grid gap-4 border-y border-rule py-8 wide:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] wide:gap-16">
             <h2 className="site-head site-head-section">how to install</h2>
-            <ol className="list-decimal space-y-3 pl-5 text-ink-2 marker:text-muted">
-              {STEPS.map((step, index) => (
-                <li key={index}>{step}</li>
-              ))}
-            </ol>
+            <div>
+              <ol className="list-decimal space-y-3 pl-5 text-ink-2 marker:text-muted">
+                {STEPS.map((step, index) => (
+                  <li key={index}>{step}</li>
+                ))}
+              </ol>
+              <p className="mt-6 text-ink-2">
+                Already have COID AI? Open the new installer without removing the old version first. Your chats and models stay.
+              </p>
+            </div>
           </div>
           <p className="mt-8 max-w-[62ch] text-ink-2">
             A small model on your own computer makes mistakes. Check its answers and its work.

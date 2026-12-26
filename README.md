@@ -61,9 +61,10 @@ The files are served by the web server at `downloads.coidcompany.com`, from `/va
 ```bash
 sha256sum COID-AI-Setup-0.2.0.exe
 ln -sfn COID-AI-Setup-0.2.0.exe COID-AI-Setup.exe
+curl -s https://downloads.coidcompany.com/coid-ai/COID-AI-Setup.exe | sha256sum   # must match the first line
 ```
 
-Then write the new number in `latest.json` in the same folder, for example `{ "windows": "0.2.0" }`. The desktop app reads it once a day and tells people that a new version is ready, so change it only after the installer's link works.
+Then write the new number in `latest.json` in the same folder, for example `{ "windows": "0.2.0" }`. The desktop app reads it once a day and tells people that a new version is ready, so change it only after the installer's link works. Open its address in a browser to check it: the web server hands out only the file types its settings name, and answers 404 for the rest.
 
 The version before stays beside it: pointing the name back, and writing the earlier number in `latest.json`, undoes the change. Do not delete `latest.json`: apps that already read the new number would keep showing it.
 
