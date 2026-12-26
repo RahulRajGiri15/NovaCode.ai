@@ -50,6 +50,18 @@ export default config;
   },
 };
 
+/** Nothing has been built yet: only the starter files are there. */
+export const isEmptyProject = (files) => !Object.keys(files).some((path) => !(path in STARTER_FILES));
+
+// Without an /App.js the sandbox shows its own example, "Hello world".
+const BLANK_APP = { code: `export default function App() {
+  return null;
+}
+` };
+
+/** The files to run in the preview: a blank page until there is an app. */
+export const previewFiles = (files) => ("/App.js" in files ? files : { "/App.js": BLANK_APP, ...files });
+
 export const STARTER_DEPENDENCIES = SANDBOX_DEPENDENCIES;
 
 export const BUILD_IDEAS = [

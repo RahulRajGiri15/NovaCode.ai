@@ -1,11 +1,11 @@
 "use client";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { SandpackProvider, SandpackLayout, SandpackCodeEditor, SandpackFileExplorer } from "@codesandbox/sandpack-react";
 import { ExternalLink, Maximize2, Minimize2, Share2, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { useAgent } from "@/context/AgentContext";
-import { STARTER_DEPENDENCIES, STARTER_FILES } from "@/data/starter.mjs";
+import { STARTER_DEPENDENCIES, isEmptyProject, previewFiles } from "@/data/starter.mjs";
 import Spinner from "@/components/shell/Spinner";
 import SandpackPreviewClient from "./SandpackPreviewClient";
 
@@ -50,7 +50,7 @@ const TABS = [
 
 /** The right-hand side of Code mode: the running app, and its files. */
 export default function WorkspacePanel() {
-  const { files, state, running, runCount } = useAgent();
+  const { files, messages, state, running, runCount } = useAgent();
   const [tab, setTab] = useState("preview");
   const [fullScreen, setFullScreen] = useState(false);
   const [phoneWidth, setPhoneWidth] = useState(false);
@@ -59,12 +59,25 @@ export default function WorkspacePanel() {
     linksRef.current = getLinks;
   }, []);
 
-  // Nothing has been built yet: only the starter files are there.
-  const isEmptyProject = !Object.keys(files).some((path) => !(path in STARTER_FILES));
-  const overlay = state === "loading" ? "Opening your project…" : running && isEmptyProject ? "Building your app…" : null;
+  const isEmpty = isEmptyProject(files);
+  const sandboxFiles = useMemo(() => previewFiles(files), [files]);
 
-  // Show the result as soon as the agent finishes. The preview also has to
-  // be on screen for its errors to be noticed and sent back for fixing.
+  // The preview needs a while to load an app for the first time. Until the
+  // app is on screen it shows a blank page, so it stays covered.
+  const [appShown, setAppShown] = useState(false);
+  const onAppShown = useCallback(() => setAppShown(true), []);
+  const appLoading = !isEmpty && !appShown;
+
+  // A request at the end of the conversation is about to be built.
+  const isBuilding = running || messages[messages.length - 1]?.role === "user";
+  const onPreview = tab === "preview";
+  let overlay = null;
+  if (state === "loading") overlay = "Opening your project…";
+  else if (isEmpty && isBuilding) overlay = "Building your app…";
+  else if (appLoading && onPreview) overlay = runCount > 0 ? "Building your app…" : "Opening your project…";
+  const nothingYet = state === "ready" && isEmpty && !overlay && onPreview;
+
+  // Show the result as soon as the agent finishes.
   useEffect(() => {
     if (runCount > 0) setTab("preview");
   }, [runCount]);
@@ -84,7 +97,6 @@ export default function WorkspacePanel() {
   const openLink = async (which) => {
     const tabWindow = window.open("", "_blank");
     try {
-      if (tab !== "preview") setTab("preview");
       let links = null;
       for (let tries = 0; tries < 20 && !links; tries += 1) {
         links = (await linksRef.current?.()) || null;
@@ -138,7 +150,7 @@ export default function WorkspacePanel() {
             </button>
           )}
           <Menu.Root>
-            <Menu.Trigger className="icon-btn" aria-label="Share or export" disabled={isEmptyProject}>
+            <Menu.Trigger className="icon-btn" aria-label="Share or export" disabled={isEmpty}>
               <Share2 className="h-4 w-4" aria-hidden="true" />
             </Menu.Trigger>
             <Menu.Portal>
@@ -166,18 +178,18 @@ export default function WorkspacePanel() {
       </div>
 
       <div className="sandpack-fill relative min-h-0 flex-1">
-        <SandpackProvider files={files} template="react" theme={SANDPACK_THEME} customSetup={SANDPACK_SETUP} options={SANDPACK_OPTIONS}>
+        <SandpackProvider files={sandboxFiles} template="react" theme={SANDPACK_THEME} customSetup={SANDPACK_SETUP} options={SANDPACK_OPTIONS}>
           <SandpackLayout>
-            {tab === "code" ? (
+            {tab === "code" && (
               <>
                 <SandpackFileExplorer />
                 <SandpackCodeEditor showTabs={false} showLineNumbers />
               </>
-            ) : (
-              <div className={`h-full w-full ${phoneWidth ? "mx-auto max-w-[390px] border-x border-rule" : ""}`}>
-                <SandpackPreviewClient registerLinks={registerLinks} />
-              </div>
             )}
+            {/* Hidden, not removed: Sandpack does not start again a preview that was taken away. */}
+            <div className={tab === "code" ? "hidden" : `h-full w-full ${phoneWidth ? "mx-auto max-w-[390px] border-x border-rule" : ""}`}>
+              <SandpackPreviewClient registerLinks={registerLinks} onAppShown={onAppShown} />
+            </div>
           </SandpackLayout>
         </SandpackProvider>
 
@@ -193,6 +205,11 @@ export default function WorkspacePanel() {
           <div role="status" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-paper text-ink-2">
             <Spinner className="h-6 w-6" />
             <p>{overlay}</p>
+          </div>
+        )}
+        {nothingYet && (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-paper p-4 text-center text-ink-2">
+            <p>Your app will show here once it is built.</p>
           </div>
         )}
       </div>
