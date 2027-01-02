@@ -3,7 +3,8 @@ const nextConfig = {
   devIndicators: false,
   env: {
     // Google Analytics, on the live site only, so local builds and preview deploys are not counted.
-    NEXT_PUBLIC_GA_ID: process.env.VERCEL_ENV === "production" ? "G-8LCP3CW31G" : "",
+    // The id belongs to the stream that all COID websites but Life in Weeks share.
+    NEXT_PUBLIC_GA_ID: process.env.VERCEL_ENV === "production" ? "G-T9LKMW34WQ" : "",
   },
   async headers() {
     return [

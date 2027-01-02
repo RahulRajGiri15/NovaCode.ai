@@ -101,6 +101,13 @@ test("cookies: after a yes the public pages are counted, and nothing of a person
   const settings = (name) => sent(inner).find((entry) => entry[0] === name)[2];
   assert.equal(settings("config").send_page_view, false);
   assert.equal("page_location" in settings("config"), false, "a value in config would win over the later pages");
+  const names = sent(inner).map((entry) => entry[0]);
+  const first = sent(inner)[names.indexOf("set")][1];
+  assert.ok(names.indexOf("set") < names.indexOf("js"), "Google's script starts at js with what it was told before");
+  assert.deepEqual(
+    [first.page_location, first.page_title, first.page_referrer, first.send_page_view, first.cookie_domain],
+    ["https://site.example/?utm_source=insta", "COID AI: Home", "https://other.example", false, "site.example"],
+  );
   const consent = settings("consent");
   assert.deepEqual([consent.ad_storage, consent.ad_user_data, consent.ad_personalization], ["denied", "denied", "denied"]);
 });
@@ -269,7 +276,7 @@ test("cookies: without an id, or on the server, the whole feature is off", () =>
 });
 
 test("cookies: addresses are cleaned before they are sent", () => {
-  assert.deepEqual(countedPage("/help"), { path: "/help", title: "Help" });
+  assert.deepEqual(countedPage("/help"), { path: "/help", title: "COID AI: Help" });
   for (const path of ["/chat", "/code/k17abc", "/settings", "/lab/chat", "constructor", "/unknown", ""]) {
     assert.equal(countedPage(path), null, path);
   }
